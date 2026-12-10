@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-ag-cs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyGO!!!!! × CRYCHIC 桌宠交互沙盒 · Obsidian Prism 原型</title>
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --sidebar: #ebe6dc;
+      --surface: #fffdf9;
+      --surface-2: rgba(120, 110, 96, 0.08);
+      --border: rgba(120, 110, 96, 0.22);
+      --fg: #1f2329;
+      --muted: #646a73;
+      --accent: #3b82f6;
+      --tomori: #77BBDD;
+      --soyo: #EAB308;
+      --sakiko: #60A5FA;
+      --shadow: 0 14px 36px -12px rgba(24, 24, 27, 0.14);
+    }
+    html[data-ag-cs-theme="dark"] {
+      --bg: #0e0e11;
+      --sidebar: #09090b;
+      --surface: #15161c;
+      --surface-2: rgba(148, 163, 184, 0.1);
+      --border: rgba(148, 163, 184, 0.22);
+      --fg: #eef2f6;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.65);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      display: flex;
+      flex-direction: column;
+      transition: background 180ms ease, color 180ms ease;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--sidebar);
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 3px;
+      background: linear-gradient(135deg, var(--tomori), var(--soyo), var(--sakiko));
+    }
+    .brand h1 { margin: 0; font-size: 13.5px; font-weight: 700; }
+    .brand .tag {
+      font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .seg {
+      display: inline-flex; padding: 2px; border-radius: 9px;
+      background: var(--surface-2); border: 1px solid var(--border); gap: 2px;
+    }
+    .seg button {
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 7px;
+      cursor: pointer; transition: all 140ms ease;
+    }
+    .seg button.active {
+      background: var(--surface); color: var(--fg);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+      font-size: 11.5px; font-weight: 600; padding: 5px 9px; border-radius: 8px;
+      cursor: pointer; transition: transform 120ms ease, border-color 140ms ease;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: rgba(96, 165, 250, 0.16); border-color: rgba(96, 165, 250, 0.45); }
+    .btn.warn { background: rgba(234, 179, 8, 0.15); border-color: rgba(234, 179, 8, 0.45); }
+    .btn.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 348px;
+      min-height: 0;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* Main Conversation Stage Pane */
+    .stage-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px 20px 24px;
+      position: relative;
+    }
+    .pane-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .pane-badge .pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: var(--fg);
+      font-size: 10.5px;
+    }
+    .stage-arena {
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      padding-top: 158px; /* Generous sky room for Queue punt arcs & head-stepping */
+      position: relative;
+      border-radius: 18px;
+      background: radial-gradient(75% 60% at 50% 35%, rgba(125, 211, 252, 0.08), transparent 72%);
+    }
+    .composer-wrap {
+      position: relative;
+      width: 100%;
+    }
+    .mascot-roof {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% - 8px);
+      height: 86px;
+      z-index: 22;
+      pointer-events: none;
+    }
+    .composer-stack {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Antigravity Queued Messages Card Simulator */
+    .queue-card {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 12px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      box-shadow: 0 8px 20px -10px rgba(37, 99, 235, 0.22);
+      animation: queuePopIn 140ms cubic-bezier(.22,1,.36,1);
+    }
+    .queue-card.open { display: flex; }
+    .queue-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .queue-items {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .queue-item {
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    @keyframes queuePopIn {
+      from { opacity: 0; transform: translateY(14px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .composer-card {
+      position: relative;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 13px 15px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .composer-input {
+      width: 100%;
+      min-height: 44px;
+      max-height: 110px;
+      resize: none;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .composer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    .composer-left, .composer-right {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    select.mini-select {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--fg);
+      border-radius: 8px; font-size: 11.5px; padding: 4px 8px; font-weight: 600; cursor: pointer;
+    }
+    .vial-pill {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700;
+      padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(59, 130, 246, 0.35);
+      background: rgba(59, 130, 246, 0.12); color: var(--fg); cursor: pointer;
+    }
+
+    .info-stack {
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .log-strip {
+      font-size: 11.5px; color: var(--muted); padding: 8px 12px; border-radius: 10px;
+      background: var(--surface-2); border: 1px dashed var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .msg-card {
+      padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 12.5px; line-height: 1.55;
+    }
+    .msg-card h3 {
+      margin: 0 0 6px; font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .guide-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px;
+      font-size: 11.5px; color: var(--muted);
+    }
+    @media (max-width: 600px) { .guide-grid { grid-template-columns: 1fr; } }
+    .guide-grid b { color: var(--fg); }
+
+    /* Right Side Conversation + QA Console */
+    .console-pane {
+      border-left: 1px solid var(--border);
+      background: var(--sidebar);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+    }
+    @media (max-width: 960px) {
+      .console-pane { border-left: 0; border-top: 1px solid var(--border); }
+    }
+    .panel-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .panel-title { font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .panel-sub { font-size: 11px; color: var(--muted); margin: 0; line-height: 1.45; }
+
+    /* Live Interactive Side Conversation Box */
+    .side-conv-box {
+      background: linear-gradient(180deg, rgba(96, 165, 250, 0.08), var(--surface) 44%);
+      border: 1px solid rgba(96, 165, 250, 0.38);
+      border-radius: 14px;
+      padding: 10px 11px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .side-arena {
+      position: relative;
+      padding-top: 104px;
+      border-radius: 10px;
+      background: radial-gradient(80% 60% at 50% 40%, rgba(96, 165, 250, 0.08), transparent 76%);
+    }
+    .side-composer-card {
+      position: relative;
+      z-index: 10;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.16);
+    }
+    .side-input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .side-empty-hint {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+      opacity: 0.72;
+    }
+
+    .btn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .btn-grid .btn { justify-content: center; padding: 6px 7px; font-size: 11.5px; }
+    .roster-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      font-size: 11px; font-weight: 600; cursor: pointer; color: var(--fg);
+    }
+    .chip[data-on="1"] { background: rgba(96, 165, 250, 0.16); border-color: var(--accent); }
+    .chip.locked { opacity: 0.45; cursor: not-allowed; border-style: dashed; }
+    .dot { width: 8px; height: 8px; border-radius: 2px; }
+
+    .toast {
+      position: fixed; right: 16px; top: 58px; z-index: 999; padding: 8px 13px; border-radius: 10px;
+      background: rgba(18, 22, 34, 0.94); color: #f8fafc; border: 1px solid rgba(125, 211, 252, 0.45);
+      font-size: 12px; font-weight: 600; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+      opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity 200ms ease, transform 200ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 900; background: rgba(9, 11, 18, 0.62);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: min(720px, 100%); max-height: 84vh; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 15px; display: flex; flex-direction: column;
+      overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .modal-hdr {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-body {
+      padding: 14px 16px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+    }
+    .bond-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .bond-card {
+      padding: 9px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); display: flex; flex-direction: column; gap: 4px;
+    }
+    .bar { height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.25); overflow: hidden; }
+    .bar > i { display: block; height: 100%; border-radius: 999px; transition: width 220ms ease; }
+    .codex-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .codex-item {
+      padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface-2); font-size: 11px; opacity: 0.68;
+    }
+    .codex-item.done { opacity: 1; border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.08); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>MyGO!!!!! × CRYCHIC 桌宠沙盒</h1>
+      <span class="tag">全 7 人像素版 · MyGO 5人 + CRYCHIC 白裙 5人 · 跨对话抛飞 &amp; Queue 顶飞</span>
+    </div>
+    <div class="top-actions">
+      <div class="seg" role="group" aria-label="Era">
+        <button id="eraMygo" class="active" type="button">🎸 MyGO!!!!!</button>
+        <button id="eraCrychic" type="button">🌸 CRYCHIC 白裙</button>
+      </div>
+      <div class="seg" role="group" aria-label="Theme">
+        <button id="themeLight" class="active" type="button">☀️ 暖白</button>
+        <button id="themeDark" type="button">🌙 黑曜</button>
+      </div>
+      <button id="btnBubbles" class="btn primary" type="button">💬 气泡：开</button>
+      <button id="btnCodex" class="btn warn" type="button">📖 图鉴 <span id="codexBadge">0/32</span></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage-pane" id="bgArea">
+      <div style="max-width:780px;width:100%;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div class="pane-badge">
+          <span class="pill">💬 Main Conversation · 主对话</span>
+          <span id="mainRosterLabel">在场：高松灯、千早爱音、要乐奈、长崎爽世、椎名立希</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button id="btnQueuePop" class="btn warn" type="button">🚀 弹出 Queue 框（顶飞！）</button>
+          <button id="btnQueueClose" class="btn" type="button" style="display:none">📭 收起 Queue（踩空坠落）</button>
+        </div>
+      </div>
+
+      <div class="stage-arena">
+        <div class="composer-wrap">
+          <div class="mascot-roof" id="mascotHost"></div>
+          <div class="composer-stack" id="mainComposerStack">
+            <div class="queue-card" id="queueCard" data-testid="queued-messages-card">
+              <div class="queue-hdr">
+                <span>🕒 排队消息队列 · <span id="queueCount">1</span> 条等待执行</span>
+                <div style="display:flex;gap:5px">
+                  <button id="btnQueueAdd" class="btn warn" style="padding:2px 7px;font-size:10.5px" type="button">+1 再顶一次</button>
+                  <button id="btnQueueDismiss" class="btn" style="padding:2px 7px;font-size:10.5px" type="button">× 消费收起</button>
+                </div>
+              </div>
+              <div class="queue-items" id="queueItems"></div>
+            </div>
+
+            <div class="composer-card">
+              <textarea id="composerInput" class="composer-input" placeholder="在这里像在 Antigravity 一样打字… 按 Shift+Enter 直接排队顶飞角色！或敲「春日影」「一辈子」「什么都愿意做」「黄瓜」「客服」"></textarea>
+              <div class="composer-toolbar">
+                <div class="composer-left">
+                  <span style="font-size:11px;color:var(--muted)">原版 Antigravity / Obsidian Prism 输入框工具栏将保持原样不动（右侧可模拟宿主事件）</span>
+                </div>
+                <div class="composer-right">
+                  <button id="btnSend" class="btn primary" type="button">发送 ↵</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-stack">
+        <div class="log-strip">
+          <span id="statusLog">就绪：试试把右侧「侧边对话」里的祥子直接拖扔进主对话，或点上方「🚀 弹出 Queue 框（顶飞！）」！</span>
+          <span id="assetStat">加载中…</span>
+        </div>
+        <div class="msg-card">
+          <h3>
+            <span>✨ 新版物理 &amp; 互动验收指南</span>
+            <button id="btnCopyCode" class="btn" style="padding:3px 8px;font-size:11px" type="button">📋 模拟复制代码</button>
+          </h3>
+          <div class="guide-grid">
+            <div>• <b>暗黑出圈邦邦梗 + 扯头发</b>：点右侧「💇 扯头发修罗场」或等暗黑对白升级，触发扑上拽头发、飞散像素发丝与尘土互撕</div>
+            <div>• <b>梗小物改为对话道具彩蛋</b>：移除屋顶常驻小宠，企鹅 / 抹茶猫 / 黄瓜盆栽 / 客服耳机仅在对话提到梗时弹出或被当场拍飞</div>
+            <div>• <b>悠闲漫步 &amp; 三态相遇</b>：最多 2 人悠闲慢步，碰面低频触发暗黑对话、高频 2.5D 丝滑擦肩或礼貌调头</div>
+            <div>• <b>左键点击 5 种丰富反应</b>：连戳循环触发<b>惊跳 / 转身张望 / 退步躲闪 / 掏乐器演奏 / 5 击颜艺破防</b></div>
+            <div>• <b>侧边对话 ↔ 主对话抛飞</b>：按住右侧小祥/睦<b>直接拖进主对话</b>或往左甩抛，触发全屏抛物线 + 落地尘土滑行</div>
+            <div>• <b>Queue 框突然顶飞 / 踩空</b>：点「🚀 弹出 Queue 框」或按 <code>Shift+Enter</code> 看全员顶飞，收起看悬空踩空</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="console-pane">
+      <!-- Live Side Conversation Panel! -->
+      <div class="side-conv-box" data-testid="side-question-panel">
+        <div class="panel-title">
+          <span>🪟 Side Conversation · 侧边对话</span>
+          <span id="sideRosterLabel" style="font-size:10.5px;color:var(--muted);font-weight:600">丰川祥子、若叶睦</span>
+        </div>
+        <p class="panel-sub">拖住角色直接跨屏扔进左侧主对话（或往左猛甩），也可双向互抛！</p>
+        <div class="side-arena">
+          <div class="side-empty-hint" id="sideEmptyHint" style="display:none">侧边对话空闲中 · 可从主对话拖人扔过来</div>
+          <div class="composer-wrap">
+            <div class="mascot-roof" id="sideMascotHost"></div>
+            <div class="side-composer-card" id="sideComposerCard">
+              <input id="sideInput" class="side-input" type="text" placeholder="在侧边对话里问点什么…（回车触发回应）" />
+              <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:6px">
+                <button id="btnThrowSideToMain" class="btn primary" style="flex:1;justify-content:center;font-size:11px;padding:4px 6px" type="button">☄️ 抛进主对话</button>
+                <button id="btnThrowMainToSide" class="btn" style="flex:1;justify-content:center;font-size:11px;padding:4px 6px" type="button">↩ 抛来侧边</button>
+                <button id="btnSideQueuePunt" class="btn warn" style="font-size:11px;padding:4px 6px" type="button" title="模拟侧边栏 Queue 顶飞">🚀 顶飞</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">🎬 名场面 &amp; 修罗场一键试玩</div>
+        <p class="panel-sub">若祥子还在侧边对话，点需要她的名场面会自动把她空投过来！</p>
+        <div class="btn-grid">
+          <button class="btn primary" data-demo="liveEncore" type="button">🎸 全员乐器 Live</button>
+          <button class="btn danger" data-demo="hairPull" type="button">💇 扯头发修罗场</button>
+          <button class="btn primary" data-demo="pairChat" type="button">💬 随机暗黑对视聊</button>
+          <button class="btn danger" data-demo="haruhikage" type="button">🎹 演奏春日影</button>
+          <button class="btn primary" data-demo="rainFarewell" type="button">🌧️ 什么都愿意做</button>
+          <button class="btn warn" data-demo="mutsumiCucumber" type="button">🥒 睦向爽世递黄瓜</button>
+          <button class="btn primary" data-demo="takiProtect" type="button">🥁 立希护灯狂魔</button>
+          <button class="btn warn" data-demo="anonEscape" type="button">✈️ 爱音逃往英国</button>
+          <button class="btn primary" data-demo="anonSaint" type="button">😇 圣爱音扛重力</button>
+          <button class="btn" data-demo="bandNaming" type="button">🏷️ 乐队起名大会</button>
+          <button class="btn primary" data-demo="raanaParfait" type="button">🍨 乐奈抹茶液体猫</button>
+          <button class="btn warn" data-demo="customerService" type="button">🎧 客服小祥破防</button>
+          <button class="btn primary" data-demo="lifetimeBand" type="button">🩹 沉重的一辈子</button>
+          <button class="btn" data-demo="tomoriTreasure" type="button">🪨 灯的宝物盒</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">⚡ 物理动作 &amp; 9 大斜杠剧场</div>
+        <div class="btn-grid">
+          <button class="btn" data-demo="stack" type="button">🗼 踩头叠叠乐</button>
+          <button class="btn" data-demo="unstack" type="button">⬇️ 全员落地</button>
+          <button class="btn" data-demo="toss" type="button">💥 强力抛飞砸地</button>
+          <button class="btn" data-demo="doze" type="button">💤 打盹 / 唤醒</button>
+          <button class="btn" data-demo="/plan" type="button">/plan 企划</button>
+          <button class="btn" data-demo="/compact" type="button">/compact 收纳</button>
+          <button class="btn" data-demo="/grill-me" type="button">/grill-me 拷问</button>
+          <button class="btn" data-demo="/schedule" type="button">/schedule 倒计时</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">👥 全 7 人阵容与预设</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button id="presetMygo5" class="btn primary" style="flex:1;justify-content:center;font-size:11px;padding:4px 6px" type="button">🎸 MyGO 5人</button>
+          <button id="presetCrychic5" class="btn warn" style="flex:1;justify-content:center;font-size:11px;padding:4px 6px" type="button">🌸 CRYCHIC白裙</button>
+          <button id="presetAll7" class="btn" style="flex:1;justify-content:center;font-size:11px;padding:4px 6px" type="button">✨ 全 7 人</button>
+        </div>
+        <div class="roster-chips" id="rosterChips">
+          <button class="chip" data-char="tomori" data-on="1" type="button"><i class="dot" style="background:#77BBDD"></i>高松灯</button>
+          <button class="chip" data-char="anon" data-on="1" type="button"><i class="dot" style="background:#FF8899"></i>千早爱音</button>
+          <button class="chip" data-char="raana" data-on="1" type="button"><i class="dot" style="background:#4ADE80"></i>要乐奈</button>
+          <button class="chip" data-char="soyo" data-on="1" type="button"><i class="dot" style="background:#EAB308"></i>长崎爽世</button>
+          <button class="chip" data-char="taki" data-on="1" type="button"><i class="dot" style="background:#818CF8"></i>椎名立希</button>
+          <button class="chip" data-char="sakiko" data-on="0" type="button"><i class="dot" style="background:#60A5FA"></i>丰川祥子</button>
+          <button class="chip" data-char="mutsumi" data-on="0" type="button"><i class="dot" style="background:#6EE7B7"></i>若叶睦</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">🧪 模拟宿主事件（仅沙盒调试用）</div>
+        <p class="panel-sub">正式装入 Obsidian Prism 后会保留你原本的工具栏、模型选择器与 512K 瓶子，桌宠只被动监听事件。</p>
+        <select id="campSelect" class="mini-select" style="width:100%;padding:5px 8px" title="模拟模型切换">
+          <option value="claude">模拟模型：Claude（值班：高松灯）</option>
+          <option value="gemini">模拟模型：Gemini（值班：长崎爽世）</option>
+          <option value="gpt">模拟模型：GPT（值班：丰川祥子）</option>
+        </select>
+        <div class="btn-grid">
+          <button id="btnStream" class="btn" type="button">▶ 模拟流式输出</button>
+          <button id="btnVial" class="btn" type="button">🧪 模拟512K预警</button>
+          <button id="btnFiles" class="btn" type="button">📝 模拟文件变更</button>
+          <button id="btnError" class="btn danger" type="button">⚠️ 模拟报错危机</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">🏮 右下角圣地栖息地预览</div>
+        <select id="habitatSelect" class="mini-select" style="width:100%;padding:6px 8px">
+          <option value="auto">自动（随昼夜与 CRYCHIC 时代切换）</option>
+          <option value="planetarium">✨ 天文馆星光瓶（灯的最爱）</option>
+          <option value="rainWindow">🌧️ CRYCHIC 雨夜窗</option>
+          <option value="ringCoffee">☕ RiNG 冰美式</option>
+          <option value="treasureBox">🩹 灯的创可贴石头宝盒</option>
+          <option value="ampSpeaker">🔊 Livehouse 音箱</option>
+          <option value="cucumberPlanter">🥒 睦的黄瓜盆栽</option>
+          <option value="musicStand">🎼 春日影乐谱架</option>
+          <option value="hourglass">⏳ 祥子排练沙漏</option>
+        </select>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="codexModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <strong>📖 MyGO!!!!! × CRYCHIC 迷子羁绊与 31 项名场面图鉴（全 7 人）</strong>
+        <div style="display:flex;gap:8px">
+          <button id="btnResetBond" class="btn danger" type="button">重置进度</button>
+          <button id="btnCloseCodex" class="btn" type="button">关闭</button>
+        </div>
+      </div>
+      <div class="modal-body" id="codexBody"></div>
+    </div>
+  </div>
+
+  <!--__INLINE_SCRIPTS__-->
+  <script>
+    (function () {
+      const host = document.getElementById('mascotHost');
+      const sideHost = document.getElementById('sideMascotHost');
+      const mainComposerStack = document.getElementById('mainComposerStack');
+      const sideComposerCard = document.getElementById('sideComposerCard');
+      const statusLog = document.getElementById('statusLog');
+      const assetStat = document.getElementById('assetStat');
+      const toastEl = document.getElementById('toast');
+      const mainRosterLabel = document.getElementById('mainRosterLabel');
+      const sideRosterLabel = document.getElementById('sideRosterLabel');
+      const sideEmptyHint = document.getElementById('sideEmptyHint');
+      let toastTm = 0;
+
+      const CHAR_NAMES = {
+        tomori: '高松灯', anon: '千早爱音', raana: '要乐奈', soyo: '长崎爽世',
+        taki: '椎名立希', sakiko: '丰川祥子', mutsumi: '若叶睦',
+      };
+
+      const showToast = (msg) => {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTm);
+        toastTm = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      };
+
+      const atlas = window.__mygoMascotAtlas;
+      const charCount = atlas?.chars ? Object.keys(atlas.chars).length : 0;
+      const cameoCount = (atlas?.minis ? Object.keys(atlas.minis).length : 0) + (atlas?.props ? Object.keys(atlas.props).length : 0);
+      assetStat.textContent = `已内置 ${charCount} 角色双时代 + ${cameoCount} 种对话梗道具（纯像素零外链）`;
+
+      let rig = null;
+      let sideRig = null;
+
+      function syncRosterBadges() {
+        const mIds = rig ? rig.getRosterIds() : [];
+        const sIds = sideRig ? sideRig.getRosterIds() : [];
+        mainRosterLabel.textContent = mIds.length ? `在场：${mIds.map((id) => CHAR_NAMES[id] || id).join('、')}` : '主对话空置（可从右侧抛人进来）';
+        sideRosterLabel.textContent = sIds.length ? sIds.map((id) => CHAR_NAMES[id] || id).join('、') : '空置';
+        sideEmptyHint.style.display = sIds.length ? 'none' : 'block';
+        document.querySelectorAll('#rosterChips button[data-char]').forEach((btn) => {
+          const id = btn.getAttribute('data-char');
+          btn.setAttribute('data-on', mIds.includes(id) ? '1' : '0');
+        });
+      }
+
+      rig = window.__mygoMascotRig.mountDualMascotStage(host, {
+        stageId: 'main',
+        stageLabel: '主对话',
+        recoilEl: mainComposerStack,
+        allowEmptyRoster: true,
+        era: 'mygo',
+        roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'],
+        bubblesEnabled: true,
+        miniPileEnabled: false,
+        camp: 'claude',
+        onToast: showToast,
+        onBondChange: () => syncCodexUi(),
+        onPresetSelect: (key) => applyBandPreset(key),
+        onRosterChange: (_ids, info) => {
+          syncRosterBadges();
+          if (info?.reason === 'cross-throw-in') {
+            statusLog.textContent = `${CHAR_NAMES[info.charId] || info.charId} 从「${info.fromLabel || '侧边对话'}」空降着陆到主对话！`;
+          }
+        },
+      });
+
+      sideRig = window.__mygoMascotRig.mountDualMascotStage(sideHost, {
+        stageId: 'side',
+        stageLabel: '侧边对话',
+        recoilEl: sideComposerCard,
+        allowEmptyRoster: true,
+        showHabitat: false,
+        era: 'mygo',
+        roster: ['sakiko', 'mutsumi'],
+        bubblesEnabled: true,
+        miniPileEnabled: false,
+        camp: 'gpt',
+        onToast: showToast,
+        onBondChange: () => syncCodexUi(),
+        onPresetSelect: (key) => applyBandPreset(key),
+        onRosterChange: (_ids, info) => {
+          syncRosterBadges();
+          if (info?.reason === 'cross-throw-in') {
+            statusLog.textContent = `${CHAR_NAMES[info.charId] || info.charId} 被抛进了「侧边对话」屋顶！`;
+          }
+        },
+      });
+      syncRosterBadges();
+
+      function applyBandPreset(key) {
+        const eraMygoBtn = document.getElementById('eraMygo');
+        const eraCrychicBtn = document.getElementById('eraCrychic');
+        if (key === 'mygo5') {
+          eraMygoBtn.classList.add('active'); eraCrychicBtn.classList.remove('active');
+          rig.setState({ era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'] });
+          sideRig.setState({ era: 'mygo', roster: ['sakiko', 'mutsumi'] });
+          statusLog.textContent = '已切换：MyGO!!!!! 5人全员在主对话，丰川祥子 & 若叶睦在侧边对话！';
+        } else if (key === 'crychic5') {
+          eraCrychicBtn.classList.add('active'); eraMygoBtn.classList.remove('active');
+          rig.setState({ era: 'crychic', roster: ['tomori', 'soyo', 'taki', 'sakiko', 'mutsumi'] });
+          sideRig.setState({ era: 'mygo', roster: ['anon', 'raana'] });
+          statusLog.textContent = '已切换：CRYCHIC 5人全员白裙回忆服在主对话，爱音 & 乐奈在侧边对话！';
+        } else {
+          eraMygoBtn.classList.add('active'); eraCrychicBtn.classList.remove('active');
+          rig.setState({ era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki', 'sakiko', 'mutsumi'] });
+          sideRig.setState({ era: 'mygo', roster: [] });
+          statusLog.textContent = '已切换：MyGO!!!!! × CRYCHIC 全 7 人同框！';
+        }
+        syncRosterBadges();
+      }
+      document.getElementById('presetMygo5').onclick = () => applyBandPreset('mygo5');
+      document.getElementById('presetCrychic5').onclick = () => applyBandPreset('crychic5');
+      document.getElementById('presetAll7').onclick = () => applyBandPreset('all7');
+
+      const bondMod = window.__mygoMascotBond;
+      const codexBadge = document.getElementById('codexBadge');
+      const codexBody = document.getElementById('codexBody');
+
+      function syncCodexUi() {
+        const snap = rig.getBondState();
+        if (!snap || !bondMod) return;
+        const catalog = bondMod.CODEX_CATALOG;
+        let done = 0;
+        for (const e of catalog) {
+          const rec = snap.codex[e.id];
+          if (rec && (rec.n > 0 || (rec.p && rec.p.length))) done += 1;
+        }
+        codexBadge.textContent = `${done}/${catalog.length}`;
+
+        const activeChars = bondMod.CHAR_META.filter((c) => c.implemented);
+        const cardsHtml = activeChars.map((c) => {
+          const info = bondMod.resolveBondLevel(snap.pets[c.id]?.xp || 0);
+          const pct = Math.round(info.progress * 100);
+          return `<div class="bond-card">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:700">
+              <span><i class="dot" style="display:inline-block;margin-right:4px;background:${c.hex}"></i>${c.name}</span>
+              <span>Lv.${info.lv} · ${info.title}</span>
+            </div>
+            <div style="font-size:10.5px;color:var(--muted)">${info.nextMinXp ? `${info.xp}/${info.nextMinXp} XP` : `${info.xp} XP · MAX`}</div>
+            <div class="bar"><i style="width:${pct}%;background:${c.hex}"></i></div>
+          </div>`;
+        }).join('');
+
+        const cats = [
+          { id: 'direct', name: '直接互动与本命投喂' },
+          { id: 'drama', name: '乐队修罗场、跨对话空投与关系链名场面' },
+          { id: 'workflow', name: 'Antigravity 工作流与 Queue 队列联动' },
+        ];
+        const sectionsHtml = cats.map((cat) => {
+          const items = catalog.filter((e) => e.cat === cat.id);
+          const grid = items.map((e) => {
+            const rec = snap.codex[e.id];
+            const ok = rec && (rec.n > 0 || (rec.p && rec.p.length));
+            const title = e.secret && !ok ? '??? · 隐藏彩蛋' : e.title;
+            const desc = e.secret && !ok ? (e.clue || '探索特定互动即可解锁…') : e.hint;
+            return `<div class="codex-item ${ok ? 'done' : ''}">
+              <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:2px">
+                <span>${ok ? '✓ ' : e.secret ? '🔒 ' : '• '}${title}</span>
+                <span>${ok ? `×${rec.n}` : `+${e.xp} XP`}</span>
+              </div>
+              <div style="color:var(--muted)">${desc}</div>
+            </div>`;
+          }).join('');
+          return `<div><div style="font-size:12px;font-weight:700;margin-bottom:6px">${cat.name}</div><div class="codex-grid">${grid}</div></div>`;
+        }).join('');
+
+        codexBody.innerHTML = `<div class="bond-cards">${cardsHtml}</div>${sectionsHtml}`;
+      }
+      syncCodexUi();
+
+      // Queue Popup Simulator (Authentic sudden punt + collapse drop!)
+      const queueCard = document.getElementById('queueCard');
+      const queueItemsEl = document.getElementById('queueItems');
+      const queueCountEl = document.getElementById('queueCount');
+      const btnQueuePop = document.getElementById('btnQueuePop');
+      const btnQueueClose = document.getElementById('btnQueueClose');
+      const SAMPLE_QUEUED = [
+        '排队消息 #1：把 CRYCHIC 白裙也加上像素樱花粒子效果',
+        '排队消息 #2：等下再帮我把爱音、乐奈、立希、睦也补齐',
+        '排队消息 #3：确认一下 Obsidian Prism 无损替换备份方案',
+      ];
+      let queuedList = [];
+
+      function renderQueueUi() {
+        const open = queuedList.length > 0;
+        queueCard.classList.toggle('open', open);
+        queueCountEl.textContent = String(queuedList.length);
+        btnQueueClose.style.display = open ? 'inline-flex' : 'none';
+        btnQueuePop.textContent = open ? `🚀 再排一条（继续顶飞！）` : `🚀 弹出 Queue 框（顶飞！）`;
+        queueItemsEl.innerHTML = queuedList.map((txt, idx) =>
+          `<div class="queue-item"><span>${idx + 1}. ${txt.replace(/</g, '&lt;')}</span><span style="font-size:10px;opacity:.7">Queued</span></div>`
+        ).join('');
+      }
+
+      function pushQueuedMessage(customText = null) {
+        const beforeH = queueCard.classList.contains('open') ? queueCard.offsetHeight : 0;
+        const msg = customText || SAMPLE_QUEUED[queuedList.length % SAMPLE_QUEUED.length];
+        if (queuedList.length >= 3) queuedList.shift();
+        queuedList.push(msg);
+        renderQueueUi();
+        const afterH = queueCard.offsetHeight || 58;
+        const delta = Math.max(38, afterH - beforeH || 58);
+        rig.notify('roof-punt', { deltaPx: delta });
+        statusLog.textContent = `Queue 排队框突然弹出（+${delta}px），屋顶全员被顶飞后砸地！`;
+      }
+
+      function dismissQueuedMessages() {
+        if (!queuedList.length) return;
+        const beforeH = queueCard.offsetHeight || 58;
+        queuedList = [];
+        renderQueueUi();
+        rig.notify('roof-drop', { deltaPx: beforeH });
+        statusLog.textContent = `Queue 排队框收起（-${beforeH}px），角色悬空踩空 0.14s 后砸回输入框屋顶！`;
+      }
+
+      btnQueuePop.onclick = () => pushQueuedMessage();
+      document.getElementById('btnQueueAdd').onclick = () => pushQueuedMessage();
+      btnQueueClose.onclick = dismissQueuedMessages;
+      document.getElementById('btnQueueDismiss').onclick = dismissQueuedMessages;
+
+      // Cross-Pane Throw Buttons
+      document.getElementById('btnThrowSideToMain').onclick = () => {
+        if (!sideRig.throwToPeer('main')) {
+          showToast('侧边对话目前没人，先从主对话抛一位过来吧！');
+        } else {
+          statusLog.textContent = '已从侧边对话跨屏抛飞进主对话！观察抛物线与落地尘土震动~';
+        }
+      };
+      document.getElementById('btnThrowMainToSide').onclick = () => {
+        if (!rig.throwToPeer('side')) {
+          showToast('主对话目前没人，先从侧边对话抛一位过去吧！');
+        } else {
+          statusLog.textContent = '已从主对话把一位成员抛进侧边对话屋顶！';
+        }
+      };
+      document.getElementById('btnSideQueuePunt').onclick = () => {
+        sideRig.notify('roof-punt', { deltaPx: 52 });
+        statusLog.textContent = '已模拟侧边对话 Queue 框弹出顶飞！';
+      };
+
+      const sideInput = document.getElementById('sideInput');
+      sideInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const v = sideInput.value.trim();
+          sideRig.notify('send');
+          if (v) statusLog.textContent = `侧边对话发送：「${v.slice(0, 24)}」`;
+          sideInput.value = '';
+        }
+      });
+
+      const eraMygo = document.getElementById('eraMygo');
+      const eraCrychic = document.getElementById('eraCrychic');
+      eraMygo.onclick = () => {
+        eraMygo.classList.add('active'); eraCrychic.classList.remove('active');
+        rig.setState({ era: 'mygo' });
+        sideRig.setState({ era: 'mygo' });
+        statusLog.textContent = '已切换至 MyGO!!!!! 时期（主对话 + 侧边对话同步换装）';
+      };
+      eraCrychic.onclick = () => {
+        eraCrychic.classList.add('active'); eraMygo.classList.remove('active');
+        rig.setState({ era: 'crychic' });
+        sideRig.setState({ era: 'crychic' });
+        statusLog.textContent = '已切换至 CRYCHIC 白裙回忆时期（主对话 + 侧边对话同步换装）';
+      };
+
+      const themeLight = document.getElementById('themeLight');
+      const themeDark = document.getElementById('themeDark');
+      themeLight.onclick = () => {
+        document.documentElement.setAttribute('data-ag-cs-theme', 'light');
+        themeLight.classList.add('active'); themeDark.classList.remove('active');
+      };
+      themeDark.onclick = () => {
+        document.documentElement.setAttribute('data-ag-cs-theme', 'dark');
+        themeDark.classList.add('active'); themeLight.classList.remove('active');
+      };
+
+      let bubblesOn = true;
+      const btnBubbles = document.getElementById('btnBubbles');
+      btnBubbles.onclick = () => {
+        bubblesOn = !bubblesOn;
+        rig.setState({ bubblesEnabled: bubblesOn });
+        sideRig.setState({ bubblesEnabled: bubblesOn });
+        btnBubbles.textContent = `💬 气泡：${bubblesOn ? '开' : '关'}`;
+        btnBubbles.classList.toggle('primary', bubblesOn);
+      };
+
+      document.querySelectorAll('#rosterChips button[data-char]').forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.getAttribute('data-char');
+          const curMain = new Set(rig.getRosterIds());
+          const curSide = new Set(sideRig.getRosterIds());
+          if (curMain.has(id)) {
+            curMain.delete(id);
+            rig.setState({ roster: [...curMain] });
+          } else {
+            if (curSide.has(id)) {
+              sideRig.throwToPeer('main', id);
+              return;
+            }
+            curMain.add(id);
+            rig.setState({ roster: [...curMain] });
+          }
+          syncRosterBadges();
+        };
+      });
+
+      // Auto-summon required member from Side Conversation with a dramatic cross-pane throw!
+      const DRAMA_NEEDS = {
+        haruhikage: 'sakiko',
+        rainFarewell: 'sakiko',
+        customerService: 'sakiko',
+        mutsumiCucumber: 'mutsumi',
+      };
+      document.querySelectorAll('[data-demo]').forEach((btn) => {
+        btn.onclick = () => {
+          const d = btn.getAttribute('data-demo');
+          if (d === 'doze' && rig.getState().dozing) { rig.triggerDemo('wake'); statusLog.textContent = '已唤醒打盹中的成员！'; return; }
+          const needId = DRAMA_NEEDS[d];
+          if (needId && !rig.getRosterIds().includes(needId) && sideRig.getRosterIds().includes(needId)) {
+            sideRig.throwToPeer('main', needId);
+            statusLog.textContent = `${CHAR_NAMES[needId]} 正从侧边对话紧急空投过来，落地后立刻开演「${btn.textContent.trim()}」！`;
+            setTimeout(() => rig.triggerDemo(d), 720);
+            return;
+          }
+          rig.triggerDemo(d);
+          statusLog.textContent = `已触发：${btn.textContent.trim()}`;
+        };
+      });
+
+      const input = document.getElementById('composerInput');
+      input.addEventListener('input', () => rig.onUserType(input.value));
+      const doSend = () => {
+        const val = input.value.trim();
+        if (!val) { rig.notify('send'); return; }
+        if (val.startsWith('/')) {
+          rig.notify('slash-cmd', { cmd: val.split(/\s+/)[0] });
+          statusLog.textContent = `执行斜杠剧场：${val.split(/\s+/)[0]}`;
+        } else if (/春日影|haruhikage/i.test(val)) {
+          if (!rig.getRosterIds().includes('sakiko') && sideRig.getRosterIds().includes('sakiko')) {
+            sideRig.throwToPeer('main', 'sakiko');
+            setTimeout(() => rig.triggerDrama('haruhikage'), 720);
+          } else rig.triggerDrama('haruhikage');
+        } else if (/一辈子|forever/i.test(val)) {
+          rig.triggerDrama('lifetimeBand');
+        } else {
+          rig.notify('send');
+          statusLog.textContent = `发送消息：「${val.slice(0, 28)}」`;
+        }
+        input.value = '';
+      };
+      document.getElementById('btnSend').onclick = doSend;
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.shiftKey) {
+          e.preventDefault();
+          const txt = input.value.trim();
+          pushQueuedMessage(txt || null);
+          input.value = '';
+        } else if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          doSend();
+        }
+      });
+
+      document.getElementById('campSelect').onchange = (e) => rig.setState({ camp: e.target.value });
+      document.getElementById('btnVial').onclick = () => rig.notify('vial-high');
+      document.getElementById('btnFiles').onclick = () => rig.notify('files-changed');
+      document.getElementById('btnCopyCode').onclick = () => rig.notify('code-copied');
+      document.getElementById('habitatSelect').onchange = (e) => rig.setHabitatPreview(e.target.value);
+
+      let streamingOn = false;
+      const btnStream = document.getElementById('btnStream');
+      btnStream.onclick = () => {
+        streamingOn = !streamingOn;
+        rig.setState({ streaming: streamingOn, hasError: false, streamTier: 3 });
+        btnStream.textContent = streamingOn ? '⏹ 结束输出（凯旋）' : '▶ 流式输出';
+        btnStream.classList.toggle('primary', streamingOn);
+        if (!streamingOn) rig.notify('complete');
+      };
+
+      document.getElementById('btnError').onclick = () => {
+        streamingOn = false;
+        btnStream.textContent = '▶ 流式输出';
+        btnStream.classList.remove('primary');
+        rig.setState({ streaming: false, hasError: true });
+        setTimeout(() => rig.setState({ hasError: false }), 2800);
+      };
+
+      document.getElementById('bgArea').addEventListener('click', (e) => {
+        if (e.target.closest('.composer-wrap, button, textarea, select')) return;
+        const hr = host.getBoundingClientRect();
+        rig.notify('ripple', { x: e.clientX - hr.left });
+      });
+
+      const codexModal = document.getElementById('codexModal');
+      document.getElementById('btnCodex').onclick = () => { syncCodexUi(); codexModal.classList.add('open'); };
+      document.getElementById('btnCloseCodex').onclick = () => codexModal.classList.remove('open');
+      codexModal.addEventListener('click', (e) => { if (e.target === codexModal) codexModal.classList.remove('open'); });
+      document.getElementById('btnResetBond').onclick = () => { rig.resetBond(); syncCodexUi(); showToast('已重置羁绊与图鉴进度'); };
+    })();
+  </script>
+</body>
+</html>

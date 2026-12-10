@@ -1,0 +1,121 @@
+{
+  "sheets": [
+    {
+      "kind": "char",
+      "charId": "tomori",
+      "era": "mygo",
+      "prefix": "tomori_mygo",
+      "src": "raw-sheets/tomori_mygo.jpg",
+      "key": "green",
+      "size": 192,
+      "poses": [
+        { "name": "idle", "target_h": 168 },
+        { "name": "walk", "target_h": 168 },
+        { "name": "dangle", "target_h": 166, "center_v": true },
+        { "name": "happy", "target_h": 170 },
+        { "name": "special", "target_h": 154 },
+        { "name": "work", "target_h": 144 }
+      ]
+    },
+    {
+      "kind": "char",
+      "charId": "tomori",
+      "era": "crychic",
+      "prefix": "tomori_crychic",
+      "src": "raw-sheets/tomori_crychic.jpg",
+      "key": "green",
+      "size": 192,
+      "poses": [
+        { "name": "idle", "target_h": 168 },
+        { "name": "walk", "target_h": 168 },
+        { "name": "dangle", "target_h": 166, "center_v": true },
+        { "name": "happy", "target_h": 170 },
+        { "name": "special", "target_h": 154 },
+        { "name": "work", "target_h": 144 }
+      ]
+    },
+    {
+      "kind": "char",
+      "charId": "soyo",
+      "era": "mygo",
+      "prefix": "soyo_mygo",
+      "src": "raw-sheets/soyo_mygo.jpg",
+      "key": "green",
+      "size": 192,
+      "poses": [
+        { "name": "idle", "target_h": 170 },
+        { "name": "walk", "target_h": 170 },
+        { "name": "dangle", "target_h": 168, "center_v": true },
+        { "name": "happy", "target_h": 170 },
+        { "name": "special", "target_h": 170 },
+        { "name": "work", "target_h": 146 }
+      ]
+    },
+    {
+      "kind": "char",
+      "charId": "soyo",
+      "era": "crychic",
+      "prefix": "soyo_crychic",
+      "src": "raw-sheets/soyo_crychic.jpg",
+      "key": "green",
+      "size": 192,
+      "poses": [
+        { "name": "idle", "target_h": 170 },
+        { "name": "walk", "target_h": 170 },
+        { "name": "dangle", "target_h": 168, "center_v": true },
+        { "name": "happy", "target_h": 170 },
+        { "name": "special", "target_h": 170 },
+        { "name": "work", "target_h": 146 }
+      ]
+    },
+    {
+      "kind": "char",
+      "charId": "sakiko",
+      "era": "mygo",
+      "prefix": "sakiko_mygo",
+      "src": "raw-sheets/sakiko_mygo.jpg",
+      "key": "green",
+      "size": 192,
+      "poses": [
+        { "name": "idle", "target_h": 170 },
+        { "name": "walk", "target_h": 170 },
+        { "name": "dangle", "target_h": 168, "center_v": true },
+        { "name": "happy", "target_h": 170 },
+        { "name": "special", "target_h": 174 },
+        { "name": "work", "target_h": 148 }
+      ]
+    },
+    {
+      "kind": "char",
+      "charId": "sakiko",
+      "era": "crychic",
+      "prefix": "sakiko_crychic",
+      "src": "raw-sheets/sakiko_crychic.jpg",
+      "key": "green",
+      "size": 192,
+      "poses": [
+        { "name": "idle", "target_h": 170 },
+        { "name": "walk", "target_h": 170 },
+        { "name": "dangle", "target_h": 168, "center_v": true },
+        { "name": "happy", "target_h": 170 },
+        { "name": "special", "target_h": 174 },
+        { "name": "work", "target_h": 148 }
+      ]
+    },
+    {
+      "kind": "mixed_props",
+      "prefix": "props_minis",
+      "src": "raw-sheets/props_minis.jpg",
+      "key": "magenta",
+      "size": 128,
+      "poses": [
+        { "name": "mini_penguin", "size": 128, "target_h": 110 },
+        { "name": "mini_matchaCat", "size": 128, "target_h": 110 },
+        { "name": "mini_cucumberPot", "size": 128, "target_h": 112 },
+        { "name": "parfait", "size": 128, "target_h": 110, "center_v": true },
+        { "name": "pebble", "size": 128, "target_h": 100, "center_v": true },
+        { "name": "cucumber", "size": 128, "target_h": 106, "center_v": true }
+      ]
+    }
+  ]
+}

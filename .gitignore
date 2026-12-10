@@ -1,0 +1,31 @@
+# Local backups of original Obsidian Prism plugin files (never commit!)
+backups/
+
+# Raw scraped corpus & intermediate data (only curated clean src/mygo-dialogues-sb6657.js is tracked)
+data/
+
+# Heavy raw sprite source sheets & intermediate frame dumps
+raw-sheets/
+raw-sheets-pixel/
+assets/frames/
+assets/pixel-frames/
+assets/pixel-frames-orig/
+assets/qa-preview.png
+assets/sandbox-narrow.png
+assets/sandbox-wide.png
+
+# Legacy mild dialogue file (replaced by curated unhinged sb6657 + dark MyGO vault)
+src/mygo-dialogues-crychic.js
+
+# Unpacked portable release directory (keep the zipped archive release/mygo-prism-mascot-portable-v1.zip)
+release/mygo-prism-mascot-portable-v1/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.tmp
+*.mygo-tmp
+*.restore-tmp
+*.mygo-orig-bak
+__pycache__/
+*.pyc

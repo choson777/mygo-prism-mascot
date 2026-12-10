@@ -234,10 +234,10 @@ def quantize_to_crisp_pixel_grid(
             opa = patch_a >= 0.5
             if opa.any():
                 sub_rgb = arr[y0:y1, x0:x1, :3][opa]
-                # Preserve dark outline pixels if a decent share (>32%) of the cell is dark outline
+                # Preserve crisp colored dark pixel-art outlines (e.g. deep plum/forest/navy) without breaking
                 luma = 0.299 * sub_rgb[:, 0] + 0.587 * sub_rgb[:, 1] + 0.114 * sub_rgb[:, 2]
-                dark = luma < 72
-                if dark.mean() >= 0.34:
+                dark = luma < 92
+                if dark.mean() >= 0.30:
                     col = np.median(sub_rgb[dark], axis=0)
                 else:
                     col = np.median(sub_rgb, axis=0)

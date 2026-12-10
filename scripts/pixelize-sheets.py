@@ -49,6 +49,13 @@ def detect_chroma_mask(arr: np.ndarray, key: str):
         pure_hole = (h >= 100.0) & (h <= 140.0) & (s >= 0.72) & (v >= 0.65) & (dom >= 0.42)
         soft = in_hue & (s >= 0.16) & (v >= 0.14) & (dom > 0.02)
         strength = np.clip((dom - 0.02) / 0.22, 0.0, 1.0) * soft.astype(np.float32)
+    elif key == "cyan":
+        in_hue = (h >= 158.0) & (h <= 206.0)
+        dom = np.minimum(g, b) - r
+        definite = in_hue & (s >= 0.34) & (v >= 0.26) & (dom >= 0.14)
+        pure_hole = (h >= 168.0) & (h <= 194.0) & (s >= 0.72) & (v >= 0.65) & (dom >= 0.42)
+        soft = in_hue & (s >= 0.16) & (v >= 0.14) & (dom > 0.02)
+        strength = np.clip((dom - 0.02) / 0.22, 0.0, 1.0) * soft.astype(np.float32)
     else:
         in_hue = (h >= 268.0) & (h <= 334.0)
         dom = np.minimum(r, b) - g
@@ -112,6 +119,10 @@ def remove_chroma_and_despill(img: Image.Image, key: str) -> Image.Image:
     if key == "green":
         spill = np.maximum(0.0, g - np.maximum(r, b))
         out[..., 1] = np.where(near_bg_4, g - spill * 0.95, g)
+    elif key == "cyan":
+        spill = np.maximum(0.0, np.minimum(g, b) - r)
+        out[..., 1] = np.where(near_bg_4 & (spill > 8), g - spill * 0.90, g)
+        out[..., 2] = np.where(near_bg_4 & (spill > 8), b - spill * 0.90, b)
     else:
         spill = np.maximum(0.0, np.minimum(r, b) - g)
         out[..., 0] = np.where(near_bg_4 & (spill > 8), r - spill * 0.88, r)
@@ -235,13 +246,20 @@ def quantize_to_crisp_pixel_grid(
 
     small = Image.fromarray(out_rgba, "RGBA")
 
-    # Crisp limited-color palette quantization (only over opaque pixels)
-    rgb_im = small.convert("RGB").quantize(colors=max_colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    q_arr = np.array(rgb_im, dtype=np.uint8)
-    final_arr = np.zeros((nh, nw, 4), dtype=np.uint8)
+    # Crisp limited-color palette quantization ONLY over opaque pixels (so transparent black never steals slots,
+    # and tiny saturated accents like golden/purple/heterochromia eyes & white barrettes stay razor-vivid!)
     mask_opa = out_rgba[..., 3] > 0
-    final_arr[mask_opa, :3] = q_arr[mask_opa]
-    final_arr[mask_opa, 3] = 255
+    final_arr = np.zeros((nh, nw, 4), dtype=np.uint8)
+    opa_pixels = out_rgba[mask_opa, :3]
+    if len(opa_pixels) > 0:
+        strip = Image.fromarray(opa_pixels.reshape(1, len(opa_pixels), 3), "RGB")
+        q_strip = strip.quantize(
+            colors=max(48, max_colors),
+            method=Image.Quantize.MAXCOVERAGE,
+            dither=Image.Dither.NONE,
+        ).convert("RGB")
+        final_arr[mask_opa, :3] = np.array(q_strip, dtype=np.uint8).reshape(-1, 3)
+        final_arr[mask_opa, 3] = 255
     crisp = Image.fromarray(final_arr, "RGBA")
 
     canvas = Image.new("RGBA", (grid_size, grid_size), (0, 0, 0, 0))

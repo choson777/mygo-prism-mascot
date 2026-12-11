@@ -1,6 +1,6 @@
 // MyGO!!!!! x CRYCHIC 7-Character True Pixel-Art Drop-In Mascot Rig for Obsidian Prism
 // Built cleanly from mygo-prism-mascot (zero external deps, preserves host composer toolbar 100%)
-// Built at: 2026-12-11T02:48:04.039Z
+// Built at: 2026-12-11T02:53:32.211Z
 // --- src/mygo-assets.js ---
 // Auto-generated MyGO!!!!! x CRYCHIC True Pixel-Art Lossless WebP Atlas
 (function (root) {
@@ -6465,8 +6465,8 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
   const VALID_SIZES = new Set(['xs']);
   const DEFAULT_SIZE = 'xs';
   const PRESET_MAP = Object.freeze({
-    mygo5: { preset: 'mygo5', prismMascot: 'crab', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: ['sakiko', 'mutsumi'] },
-    crychic5: { preset: 'crychic5', prismMascot: 'minis', era: 'crychic', roster: ['tomori', 'soyo', 'taki', 'sakiko', 'mutsumi'], side: ['anon', 'raana'] },
+    mygo5: { preset: 'mygo5', prismMascot: 'crab', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: [] },
+    crychic5: { preset: 'crychic5', prismMascot: 'minis', era: 'crychic', roster: ['tomori', 'soyo', 'taki', 'sakiko', 'mutsumi'], side: [] },
     all7: { preset: 'all7', prismMascot: 'quad', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki', 'sakiko', 'mutsumi'], side: [] },
   });
 
@@ -6479,7 +6479,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
   });
 
   function readPrefs(win) {
-    const def = { preset: 'mygo5', era: 'mygo', size: DEFAULT_SIZE, hidden: false, roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: ['sakiko', 'mutsumi'], miniPileEnabled: false };
+    const def = { preset: 'mygo5', era: 'mygo', size: DEFAULT_SIZE, hidden: false, roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: [], miniPileEnabled: false, sideMigratedV2: true };
     try {
       const raw = win?.localStorage?.getItem?.(PREFS_KEY);
       if (!raw) return def;
@@ -6487,16 +6487,25 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       if (!p || typeof p !== 'object') return def;
       const valid = (arr) => Array.isArray(arr) ? [...new Set(arr.filter((id) => coreRig.CHAR_PROFILES[id]))] : null;
       const roster = valid(p.roster);
-      const side = valid(p.side);
-      return {
+      const sideRaw = valid(p.side);
+      // One-time migration: clear legacy auto-seeded Side Conversation members (Sakiko & Mutsumi / Anon & Raana)
+      // while preserving any characters the user intentionally throws into Side Conversation after upgrading.
+      const migrated = p.sideMigratedV2 === true;
+      const nextSide = migrated && sideRaw !== null ? sideRaw.filter((id) => !(roster && roster.includes(id))) : [];
+      const out = {
         preset: typeof p.preset === 'string' ? p.preset : 'custom',
         era: p.era === 'crychic' ? 'crychic' : 'mygo',
         size: VALID_SIZES.has(p.size) ? p.size : DEFAULT_SIZE,
         hidden: Boolean(p.hidden),
         roster: roster && roster.length ? roster : def.roster,
-        side: side !== null ? side.filter((id) => !(roster && roster.includes(id))) : def.side,
+        side: nextSide,
         miniPileEnabled: false,
+        sideMigratedV2: true,
       };
+      if (!migrated) {
+        try { win?.localStorage?.setItem?.(PREFS_KEY, JSON.stringify(out)); } catch {}
+      }
+      return out;
     } catch {
       return def;
     }
@@ -6513,6 +6522,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       roster: Array.isArray(prefs.roster) ? [...new Set(prefs.roster.filter((id) => coreRig.CHAR_PROFILES[id]))] : ['tomori', 'anon', 'raana', 'soyo', 'taki'],
       side: Array.isArray(prefs.side) ? [...new Set(prefs.side.filter((id) => coreRig.CHAR_PROFILES[id]))] : [],
       miniPileEnabled: false,
+      sideMigratedV2: true,
     };
     clean.side = clean.side.filter((id) => !clean.roster.includes(id));
     try { win?.localStorage?.setItem?.(PREFS_KEY, JSON.stringify(clean)); } catch {}

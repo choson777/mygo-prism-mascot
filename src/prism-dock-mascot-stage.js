@@ -26,8 +26,8 @@
   ];
 
   const STAGE_PRESETS = [
-    { id: 'mygo5', prismVal: 'crab', label: '🎸 MyGO 5人', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: ['sakiko', 'mutsumi'] },
-    { id: 'crychic5', prismVal: 'minis', label: '🌸 CRYCHIC白裙', era: 'crychic', roster: ['tomori', 'soyo', 'taki', 'sakiko', 'mutsumi'], side: ['anon', 'raana'] },
+    { id: 'mygo5', prismVal: 'crab', label: '🎸 MyGO 5人', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: [] },
+    { id: 'crychic5', prismVal: 'minis', label: '🌸 CRYCHIC白裙', era: 'crychic', roster: ['tomori', 'soyo', 'taki', 'sakiko', 'mutsumi'], side: [] },
     { id: 'all7', prismVal: 'quad', label: '✨ 全 7 人', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki', 'sakiko', 'mutsumi'], side: [] },
     { id: 'off', prismVal: 'off', label: '😴 全部休息', era: 'mygo', roster: [], side: [] },
   ];
@@ -225,7 +225,7 @@
         const raw = win?.localStorage?.getItem?.(PREFS_KEY);
         if (raw) return JSON.parse(raw);
       } catch {}
-      return { preset: 'mygo5', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: ['sakiko', 'mutsumi'] };
+      return { preset: 'mygo5', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: [], sideMigratedV2: true };
     };
 
     const savePrefs = (np) => {

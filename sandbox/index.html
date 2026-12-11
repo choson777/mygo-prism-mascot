@@ -455,7 +455,7 @@
 
       <div class="info-stack">
         <div class="log-strip">
-          <span id="statusLog">就绪：试试把右侧「侧边对话」里的祥子直接拖扔进主对话，或点上方「🚀 弹出 Queue 框（顶飞！）」！</span>
+          <span id="statusLog">就绪：侧边对话默认空置，试试把主对话任意成员拖扔进右侧「侧边对话」，或点上方「🚀 弹出 Queue 框（顶飞！）」！</span>
           <span id="assetStat">加载中…</span>
         </div>
         <div class="msg-card">
@@ -480,11 +480,11 @@
       <div class="side-conv-box" data-testid="side-question-panel">
         <div class="panel-title">
           <span>🪟 Side Conversation · 侧边对话</span>
-          <span id="sideRosterLabel" style="font-size:10.5px;color:var(--muted);font-weight:600">丰川祥子、若叶睦</span>
+          <span id="sideRosterLabel" style="font-size:10.5px;color:var(--muted);font-weight:600">空置</span>
         </div>
-        <p class="panel-sub">拖住角色直接跨屏扔进左侧主对话（或往左猛甩），也可双向互抛！</p>
+        <p class="panel-sub">默认空置不占视线；把主对话任意成员拖扔过来（或点「↩ 抛来侧边」），也可随时抛回主对话！</p>
         <div class="side-arena">
-          <div class="side-empty-hint" id="sideEmptyHint" style="display:none">侧边对话空闲中 · 可从主对话拖人扔过来</div>
+          <div class="side-empty-hint" id="sideEmptyHint">侧边对话空闲中 · 可从主对话拖人扔过来</div>
           <div class="composer-wrap">
             <div class="mascot-roof" id="sideMascotHost"></div>
             <div class="composer-stack" id="sideComposerStack">
@@ -7112,7 +7112,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
         allowEmptyRoster: true,
         showHabitat: false,
         era: 'mygo',
-        roster: ['sakiko', 'mutsumi'],
+        roster: [],
         bubblesEnabled: true,
         miniPileEnabled: false,
         camp: 'gpt',
@@ -7134,13 +7134,13 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
         if (key === 'mygo5') {
           eraMygoBtn.classList.add('active'); eraCrychicBtn.classList.remove('active');
           rig.setState({ era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'] });
-          sideRig.setState({ era: 'mygo', roster: ['sakiko', 'mutsumi'] });
-          statusLog.textContent = '已切换：MyGO!!!!! 5人全员在主对话，丰川祥子 & 若叶睦在侧边对话！';
+          sideRig.setState({ era: 'mygo', roster: [] });
+          statusLog.textContent = '已切换：MyGO!!!!! 5人全员在主对话，侧边对话保持空置！';
         } else if (key === 'crychic5') {
           eraCrychicBtn.classList.add('active'); eraMygoBtn.classList.remove('active');
           rig.setState({ era: 'crychic', roster: ['tomori', 'soyo', 'taki', 'sakiko', 'mutsumi'] });
-          sideRig.setState({ era: 'mygo', roster: ['anon', 'raana'] });
-          statusLog.textContent = '已切换：CRYCHIC 5人全员白裙回忆服在主对话，爱音 & 乐奈在侧边对话！';
+          sideRig.setState({ era: 'mygo', roster: [] });
+          statusLog.textContent = '已切换：CRYCHIC 5人全员白裙回忆服在主对话，侧边对话保持空置！';
         } else {
           eraMygoBtn.classList.add('active'); eraCrychicBtn.classList.remove('active');
           rig.setState({ era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki', 'sakiko', 'mutsumi'] });

@@ -29,8 +29,8 @@
   ];
 
   const PRESETS = [
-    { id: 'mygo5', prismVal: 'crab', title: '🎸 MyGO!!!!! 5人', sub: '灯·爱音·乐奈·爽世·立希（祥子&睦在侧边）', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: ['sakiko', 'mutsumi'], pips: ['#77BBDD', '#FF8899', '#4ADE80', '#EAB308', '#818CF8'] },
-    { id: 'crychic5', prismVal: 'minis', title: '🌸 CRYCHIC 白裙 5人', sub: '5人全员白裙回忆服 + 樱花飘落', era: 'crychic', roster: ['tomori', 'soyo', 'taki', 'sakiko', 'mutsumi'], side: ['anon', 'raana'], pips: ['#77BBDD', '#EAB308', '#818CF8', '#60A5FA', '#6EE7B7'] },
+    { id: 'mygo5', prismVal: 'crab', title: '🎸 MyGO!!!!! 5人', sub: '灯·爱音·乐奈·爽世·立希 · 经典五人', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: [], pips: ['#77BBDD', '#FF8899', '#4ADE80', '#EAB308', '#818CF8'] },
+    { id: 'crychic5', prismVal: 'minis', title: '🌸 CRYCHIC 白裙 5人', sub: '5人全员白裙回忆服 + 樱花飘落', era: 'crychic', roster: ['tomori', 'soyo', 'taki', 'sakiko', 'mutsumi'], side: [], pips: ['#77BBDD', '#EAB308', '#818CF8', '#60A5FA', '#6EE7B7'] },
     { id: 'all7', prismVal: 'quad', title: '✨ 全 7 人同框', sub: 'MyGO × CRYCHIC 全员集结主对话屋顶', era: 'mygo', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki', 'sakiko', 'mutsumi'], side: [], pips: ['#77BBDD', '#FF8899', '#4ADE80', '#EAB308', '#818CF8', '#60A5FA', '#6EE7B7'] },
     { id: 'off', prismVal: 'off', title: '😴 全部休息', sub: '暂时收起乐队桌宠，零性能占用', era: 'mygo', roster: [], side: [], pips: ['#64748b'] },
   ];
@@ -61,7 +61,7 @@
     if (typeof br?.readPrefs === 'function') {
       try { return br.readPrefs(w); } catch {}
     }
-    const def = { preset: 'mygo5', era: 'mygo', size: 'xs', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: ['sakiko', 'mutsumi'] };
+    const def = { preset: 'mygo5', era: 'mygo', size: 'xs', roster: ['tomori', 'anon', 'raana', 'soyo', 'taki'], side: [], sideMigratedV2: true };
     try {
       const raw = w?.localStorage?.getItem?.(PREFS_KEY);
       if (!raw) return def;
@@ -69,13 +69,14 @@
       if (!p || typeof p !== 'object') return def;
       const validIds = new Set(MEMBERS.map((m) => m.id));
       const roster = Array.isArray(p.roster) ? p.roster.filter((id) => validIds.has(id)) : def.roster;
-      const side = Array.isArray(p.side) ? p.side.filter((id) => validIds.has(id) && !roster.includes(id)) : def.side;
+      const side = p.sideMigratedV2 === true && Array.isArray(p.side) ? p.side.filter((id) => validIds.has(id) && !roster.includes(id)) : [];
       return {
         preset: typeof p.preset === 'string' ? p.preset : 'custom',
         era: p.era === 'crychic' ? 'crychic' : 'mygo',
         size: 'xs',
         roster: roster.length ? roster : def.roster,
         side,
+        sideMigratedV2: true,
       };
     } catch {
       return def;
@@ -96,6 +97,7 @@
       roster: Array.isArray(next.roster) ? [...new Set(next.roster.filter((id) => validIds.has(id)))] : [],
       side: Array.isArray(next.side) ? [...new Set(next.side.filter((id) => validIds.has(id)))] : [],
       miniPileEnabled: false,
+      sideMigratedV2: true,
     };
     clean.side = clean.side.filter((id) => !clean.roster.includes(id));
     try { w?.localStorage?.setItem?.(PREFS_KEY, JSON.stringify(clean)); } catch {}

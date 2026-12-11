@@ -3581,6 +3581,23 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
     let imgCache = { chars: {}, minis: {}, props: {} };
 
     const stageWidth = () => max(200, hostEl.clientWidth || stageEl.clientWidth || 720);
+    // Dynamic real visible ceiling height (aligned to conversation pane / window top bar — ZERO mid-air invisible wall!)
+    const stageCeilingY = () => {
+      try {
+        const sr = stageEl.getBoundingClientRect?.();
+        if (sr && isFin(sr.bottom) && sr.bottom > 120) {
+          let topEdge = 6;
+          const pane = stageEl.closest?.('[data-testid="conversation-view"], [data-tiling-pane], [data-testid="side-question-panel"], [data-testid="agent-side-panel"], .stage-pane, .side-conv-box');
+          if (pane && pane.getBoundingClientRect) {
+            const pr = pane.getBoundingClientRect();
+            if (pr && isFin(pr.top) && pr.top >= 0 && pr.top < sr.bottom - 140) topEdge = max(topEdge, pr.top + 4);
+          }
+          const headroom = sr.bottom - topEdge - actorCss - 6;
+          return -clamp(round(headroom), 260, 960);
+        }
+      } catch {}
+      return -520;
+    };
     const stageBoundsX = () => {
       const w = stageWidth();
       return { minX: w < 300 ? 6 : 16, maxX: max(140, w - (options.showHabitat === false ? 10 : max(34, round(56 * sc())))) };
@@ -5325,8 +5342,15 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
         const hasPeers = !ent.isMini && getPeerStages().length > 0;
         const rawCx = startX + dx;
         const rawY = startY + dy;
+        const ceilY = stageCeilingY();
+        const softStart = ceilY + 48;
+        const applyDragCeil = (ry) => {
+          if (ry >= softStart) return ry;
+          const over = softStart - ry;
+          return softStart - 48 * (1 - Math.exp(-over / 64));
+        };
         const nextCx = hasPeers ? rawCx : clamp(rawCx, minX + hw, maxX - hw);
-        const nextY = hasPeers ? clamp(rawY, -380, 380) : clamp(rawY, -260, 0);
+        const nextY = hasPeers ? clamp(applyDragCeil(rawY), ceilY, 380) : clamp(applyDragCeil(rawY), ceilY, 0);
         ent.vx = ent.vx * 0.45 + ((nextCx - prevCx) / dt) * 10;
         ent.vy = ent.vy * 0.45 + ((nextY - ent.y) / dt) * 10;
         ent.rot = clamp(-ent.vx * 0.45, -8, 8);
@@ -5334,7 +5358,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
         while (dragTrail.length > 10 || (dragTrail.length > 2 && now - dragTrail[0].t > 95)) dragTrail.shift();
 
         if (hasPeers) {
-          const outOfOwn = rawCx < minX - 10 || rawCx > maxX + 10 || rawY < -240 || rawY > 56;
+          const outOfOwn = rawCx < minX - 10 || rawCx > maxX + 10 || rawY < ceilY - 24 || rawY > 56;
           hoveredPeer = findPeerAtPoint(ev.clientX, ev.clientY);
           clearAllDropHighlights();
           if (hoveredPeer) hoveredPeer.setDropHighlight(true);
@@ -5425,7 +5449,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
               return;
             }
             setEntCx(ent, entCx(ent));
-            ent.y = clamp(ent.y, -260, 0);
+            ent.y = clamp(ent.y, stageCeilingY(), 0);
             syncTowerFrom(ent, true);
           }
 
@@ -5697,6 +5721,16 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       }
     };
 
+    const CEIL_BONK_LINES = Object.freeze({
+      tomori: ['呜哇！头顶磕到窗口顶栏了，满眼都是星星石头！！', '好痛……像企鹅一头撞上玻璃天花板了……'],
+      anon: ['痛痛痛！！撞到顶栏把爱音的漂亮刘海都磕塌啦！！', '喂！谁把天花板修这么低撞世萌冠军的头啊！！'],
+      raana: ['……喵！（头顶磕顶棚后空中翻身，键猫毫发无伤）', '……上面硬硬的。没有抹茶芭菲。'],
+      soyo: ['呀——！竟敢拿窗口顶栏撞长崎素世，你给我等着♪', '痛死了！优雅的发型全被天花板磕乱了啦！！'],
+      taki: ['痛死了！！谁他妈把老娘往窗口天花板上砸啊？！', '啧……头顶起包了！再甩我就拿鼓棒抽你！'],
+      sakiko: ['放肆！！谁把天花板修这么低撞到大小姐的圆头了 desuwa！！', '（圆头祥子磕顶应激）好痛！快叫迈巴赫管家来拆屋顶！'],
+      mutsumi: ['……磕到头了。好像比被爽世骂还晕。', '……上面有顶栏。Mortis 申请先下号避避风头。'],
+    });
+
     const stepPhysics = (now, dtScale) => {
       const { minX, maxX } = stageBoundsX();
       if (!streaming && !hasError && !dozing && now - lastActivityAt > DOZE_AFTER_MS) dozing = true;
@@ -5755,6 +5789,8 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
         }
 
         if (a.ballistic && !a.dragging) {
+          // Gentle high-arc upward air drag + smooth gravity so normal/strong throws form natural parabolas!
+          if (a.vy < -3.5) a.vy *= Math.pow(0.986, dtScale);
           a.vy += 0.48 * dtScale;
           a.vx *= Math.pow(0.988, dtScale);
           let cx = entCx(a) + a.vx * dtScale;
@@ -5771,8 +5807,29 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
             a.vx = -wallRestit * a.vx;
           }
           setEntCx(a, cx);
-          a.y = max(-280, a.y + a.vy * dtScale);
-          a.rot = clamp(-a.vx * 0.65, -14, 14);
+          const ceilY = stageCeilingY();
+          const nextY = a.y + a.vy * dtScale;
+          if (nextY <= ceilY && a.vy < 0) {
+            // Hit real window/pane top bar -> instant elastic head-bonk rebound (NEVER stuck scraping an invisible ceiling!)
+            const bonkSpd = abs(a.vy);
+            a.y = ceilY;
+            a.vy = max(1.8, bonkSpd * 0.42);
+            a.vx *= 0.86;
+            a.sqX = 1.16; a.sqY = 0.82;
+            a.rot = clamp(a.rot + (a.vx >= 0 ? -12 : 12), -18, 18);
+            a.shiverUntil = max(a.shiverUntil || 0, now + 260);
+            const headY = ceilY - round(actorCss * 0.82);
+            spawnParticles('sparks', cx, headY, bonkSpd >= 6 ? 6 : 3, { color: '#facc15' });
+            spawnParticles('bang', cx, headY - 4, 2, { color: a.profile.color });
+            spawnParticles('dust', cx, headY, 4, { spread: 1.0 });
+            if (!a.isMini && bonkSpd >= 4.0 && (!a._lastCeilBonkAt || now - a._lastCeilBonkAt > 1200)) {
+              a._lastCeilBonkAt = now;
+              showBubble(a, pick(CEIL_BONK_LINES[a.id] || ['好痛！头顶撞到窗口顶栏了！！']), 1700);
+            }
+          } else {
+            a.y = nextY;
+            a.rot = clamp(-a.vx * 0.65, -14, 14);
+          }
           if ((a._flingTier || 0) >= 2 && random() < 0.35) {
             spawnParticles('sparks', cx, a.y - 28, 1, { color: a.profile.color });
           }
@@ -6363,9 +6420,11 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
         }
       }
 
-      // Draw FX canvas (taller 260px headroom for 7-layer towers, Queue punts & high throw arcs!)
+      // Draw FX canvas (260px default headroom, expanding dynamically up to real window top when high-altitude bonk particles exist!)
       const sw = stageWidth();
-      const sh = 260;
+      let minPy = 0;
+      for (let i = 0; i < particles.length; i++) if (particles[i].y < minPy) minPy = particles[i].y;
+      const sh = clamp(max(260, round(-minPy + 64)), 260, 960);
       if (particles.length || atmosphereMode === 'dark') {
         const fw = round(sw * d), fh = round(sh * d);
         if (fxCanvas.width !== fw || fxCanvas.height !== fh) {

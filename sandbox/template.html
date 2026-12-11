@@ -487,12 +487,21 @@
           <div class="side-empty-hint" id="sideEmptyHint" style="display:none">侧边对话空闲中 · 可从主对话拖人扔过来</div>
           <div class="composer-wrap">
             <div class="mascot-roof" id="sideMascotHost"></div>
-            <div class="side-composer-card" id="sideComposerCard">
-              <input id="sideInput" class="side-input" type="text" placeholder="在侧边对话里问点什么…（回车触发回应）" />
-              <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:6px">
-                <button id="btnThrowSideToMain" class="btn primary" style="flex:1;justify-content:center;font-size:11px;padding:4px 6px" type="button">☄️ 抛进主对话</button>
-                <button id="btnThrowMainToSide" class="btn" style="flex:1;justify-content:center;font-size:11px;padding:4px 6px" type="button">↩ 抛来侧边</button>
-                <button id="btnSideQueuePunt" class="btn warn" style="font-size:11px;padding:4px 6px" type="button" title="模拟侧边栏 Queue 顶飞">🚀 顶飞</button>
+            <div class="composer-stack" id="sideComposerStack">
+              <div class="queue-card" id="sideQueueCard" data-testid="queued-messages-card" style="padding:6px 9px;border-radius:10px">
+                <div class="queue-hdr" style="font-size:10.5px">
+                  <span>🕒 侧边排队 · <span id="sideQueueCount">1</span></span>
+                  <button id="btnSideQueueDismiss" class="btn" style="padding:1px 6px;font-size:10px" type="button">× 收起</button>
+                </div>
+                <div class="queue-items" id="sideQueueItems"></div>
+              </div>
+              <div class="side-composer-card" id="sideComposerCard">
+                <input id="sideInput" class="side-input" type="text" placeholder="在侧边对话里问点什么…（Shift+Enter 顶飞！）" />
+                <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:6px">
+                  <button id="btnThrowSideToMain" class="btn primary" style="flex:1;justify-content:center;font-size:11px;padding:4px 6px" type="button">☄️ 抛进主对话</button>
+                  <button id="btnThrowMainToSide" class="btn" style="flex:1;justify-content:center;font-size:11px;padding:4px 6px" type="button">↩ 抛来侧边</button>
+                  <button id="btnSideQueuePunt" class="btn warn" style="font-size:11px;padding:4px 6px" type="button" title="模拟侧边栏 Queue 弹窗顶飞">🚀 顶飞</button>
+                </div>
               </div>
             </div>
           </div>
@@ -671,7 +680,7 @@
       sideRig = window.__mygoMascotRig.mountDualMascotStage(sideHost, {
         stageId: 'side',
         stageLabel: '侧边对话',
-        recoilEl: sideComposerCard,
+        recoilEl: document.getElementById('sideComposerStack') || sideComposerCard,
         allowEmptyRoster: true,
         showHabitat: false,
         era: 'mygo',
@@ -837,14 +846,41 @@
           statusLog.textContent = '已从主对话把一位成员抛进侧边对话屋顶！';
         }
       };
-      document.getElementById('btnSideQueuePunt').onclick = () => {
-        sideRig.notify('roof-punt', { deltaPx: 52 });
-        statusLog.textContent = '已模拟侧边对话 Queue 框弹出顶飞！';
-      };
+      const sideQueueCard = document.getElementById('sideQueueCard');
+      const sideQueueItemsEl = document.getElementById('sideQueueItems');
+      const sideQueueCountEl = document.getElementById('sideQueueCount');
+      let sideQueuedList = [];
+      function pushSideQueue(txt) {
+        const beforeH = sideQueueCard.classList.contains('open') ? sideQueueCard.offsetHeight : 0;
+        if (sideQueuedList.length >= 2) sideQueuedList.shift();
+        sideQueuedList.push(txt || `侧边排队 #${sideQueuedList.length + 1}：祥子和睦一起顶飞测试`);
+        sideQueueCard.classList.add('open');
+        sideQueueCountEl.textContent = String(sideQueuedList.length);
+        sideQueueItemsEl.innerHTML = sideQueuedList.map((s, i) => `<div class="queue-item" style="font-size:10.5px;padding:3px 6px"><span>${i + 1}. ${s.replace(/</g, '&lt;')}</span></div>`).join('');
+        const afterH = sideQueueCard.offsetHeight || 52;
+        const delta = Math.max(36, afterH - beforeH || 52);
+        sideRig.notify('roof-punt', { deltaPx: delta });
+        statusLog.textContent = `侧边对话 Queue 框弹出（+${delta}px），祥子 & 睦被顶飞！`;
+      }
+      function dismissSideQueue() {
+        if (!sideQueuedList.length) return;
+        const beforeH = sideQueueCard.offsetHeight || 52;
+        sideQueuedList = [];
+        sideQueueCard.classList.remove('open');
+        sideQueueItemsEl.innerHTML = '';
+        sideRig.notify('roof-drop', { deltaPx: beforeH });
+        statusLog.textContent = `侧边 Queue 框收起（-${beforeH}px），祥子 & 睦踩空坠落！`;
+      }
+      document.getElementById('btnSideQueuePunt').onclick = () => pushSideQueue();
+      document.getElementById('btnSideQueueDismiss').onclick = dismissSideQueue;
 
       const sideInput = document.getElementById('sideInput');
       sideInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && e.shiftKey) {
+          e.preventDefault();
+          pushSideQueue(sideInput.value.trim() || null);
+          sideInput.value = '';
+        } else if (e.key === 'Enter') {
           e.preventDefault();
           const v = sideInput.value.trim();
           sideRig.notify('send');

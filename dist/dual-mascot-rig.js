@@ -1,6 +1,6 @@
 // MyGO!!!!! x CRYCHIC 7-Character True Pixel-Art Drop-In Mascot Rig for Obsidian Prism
 // Built cleanly from mygo-prism-mascot (zero external deps, preserves host composer toolbar 100%)
-// Built at: 2026-12-10T07:36:11.536Z
+// Built at: 2026-12-11T02:48:04.039Z
 // --- src/mygo-assets.js ---
 // Auto-generated MyGO!!!!! x CRYCHIC True Pixel-Art Lossless WebP Atlas
 (function (root) {
@@ -5028,6 +5028,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       const hitH = max(32, round(58 * kCol));
       for (const b of list) {
         if (b === a || b.dragging || aTower.has(b.id)) continue;
+        if (now < (a._roofPuntUntil || 0) && now < (b._roofPuntUntil || 0)) continue;
         const bx = entCx(b);
         const by = b.stackedOn ? footYOf(b) : (b.y || 0);
         if (abs(ax - bx) >= hitW || abs(ay - by) >= hitH) continue;
@@ -5049,6 +5050,10 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
           const knockVx = dir * clamp(imp * 0.72, 4.4, 15.5);
           const knockVy = -clamp(imp * 0.34, 2.8, 6.8);
           launchBallistic(b, knockVx, knockVy, { hardSlam: imp >= 10.0, flingTier: imp >= 10.0 ? 2 : 1 });
+        } else if (b.ballistic || (b.y || 0) < -4) {
+          // Never snap an already airborne actor back down to y=0!
+          b.vx = clamp((b.vx || 0) + dir * clamp(imp * 0.42, 1.4, 3.6), -14, 14);
+          b.vy = min(b.vy || 0, -2.2);
         } else {
           b.y = 0;
           b.ballistic = false;
@@ -6075,10 +6080,11 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       // Queue popup suddenly rises under feet -> PUNT everyone skyward with panicked expressions & crash-landing!!
       'roof-punt'(p) {
         const dPx = clamp(Number(p?.deltaPx) || 54, 24, 120);
+        const now = nowMs();
         const ents = allEnts();
         const depths = new Map(ents.map((e) => [e.id, stackDepth(e)]));
         const actorsList = activeActors();
-        let spoken = 0;
+        const speakerId = actorsList.length ? actorsList[floor(random() * actorsList.length)].id : null;
         pulseStageRecoil();
         for (const e of ents) {
           if (e.dragging) continue;
@@ -6087,6 +6093,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
           e.hangUntil = 0;
           e.skidding = false;
           e.y = 0;
+          e._roofPuntUntil = now + 520;
           const launchVy = -(7.6 + dPx * 0.055 + depth * 1.8 + random() * 1.4);
           const launchVx = (random() - 0.5) * 3.6;
           launchBallistic(e, launchVx, launchVy, { hardSlam: true });
@@ -6094,10 +6101,9 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
           spawnParticles('blastUp', cx, 0, e.isMini ? 3 : 6);
           spawnParticles('dust', cx, 0, e.isMini ? 4 : 8, { spread: 1.25 });
           if (!e.isMini) {
-            spawnParticles('bang', cx, -54, 2, { color: e.profile.color });
-            e.shiverUntil = nowMs() + 360;
-            if (spoken < 1) {
-              spoken += 1;
+            spawnParticles('bang', cx, -round(54 * sc()), 2, { color: e.profile.color });
+            e.shiverUntil = now + 360;
+            if (e.id === speakerId) {
               showBubble(e, pick(e.profile.quotes.queuePunt), 2000);
             } else {
               hideBubble(e);
@@ -6110,7 +6116,8 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       'roof-drop'(p) {
         const dPx = clamp(Number(p?.deltaPx) || 54, 24, 120);
         const now = nowMs();
-        let spoken = false;
+        const actorsList = activeActors();
+        const speakerId = actorsList.length ? actorsList[floor(random() * actorsList.length)].id : null;
         for (const e of allEnts()) {
           if (e.dragging) continue;
           e.stackedOn = null;
@@ -6123,9 +6130,8 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
             e.overridePose = 'dangle';
             e.overrideUntil = now + 1800;
             e.shiverUntil = now + 260;
-            spawnParticles('sweat', entCx(e), -dPx - 46, 2);
-            if (!spoken) {
-              spoken = true;
+            spawnParticles('sweat', entCx(e), -dPx - round(46 * sc()), 2);
+            if (e.id === speakerId) {
               showBubble(e, pick(e.profile.quotes.roofDrop), 1600);
             }
           }
@@ -6438,7 +6444,21 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
     '[data-testid="side-question-panel"] .surface-composer-card',
     '[data-testid="agent-side-panel"] .surface-composer-card',
     '[data-side-panel-focus-scope="true"] .surface-composer-card',
+    '[data-side-panel-body] .surface-composer-card',
+    '.agent-side-panel .surface-composer-card',
+    '.aux-drawer .surface-composer-card',
     '#antigravity\\.agentSidePanelInputBox',
+  ].join(',');
+
+  const QUEUE_ROOF_SEL = '[data-testid="queued-messages-card"]';
+  const POPUP_DIALOG_SEL = [
+    '[data-testid="queued-messages-card"]',
+    '[data-testid="interaction-takeover-card"]',
+    '[data-testid="side-question-panel"]',
+    '[data-testid="inline-permission-card"]',
+    '[data-testid="computer-confirmation-card"]',
+    '[data-testid="input-box-notification-card"]',
+    '.agy-takeover-frame',
   ].join(',');
 
   const ALL_IDS = Object.freeze(['tomori', 'anon', 'raana', 'soyo', 'taki', 'sakiko', 'mutsumi']);
@@ -6506,13 +6526,248 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
   }
 
   let activeMainRig = null;
+  let activeMainHost = null;
+  let activeMainMonitor = null;
   let activeSideRig = null;
   let activeSideHost = null;
   let activeSideAnchor = null;
+  let activeSideMonitor = null;
   let sideScanTimer = 0;
+  let sideDomObserver = null;
   let origVertTransition = null;
   let hookedHopObj = null;
   let lastAppliedMascotCfg = null;
+
+  function isNodeVisible(el, win) {
+    if (!el || el.isConnected === false || el.hidden) return false;
+    try {
+      if (el.getAttribute?.('aria-hidden') === 'true') return false;
+      const cls = typeof el.className === 'string' ? el.className : '';
+      if (/(?:^|\s)(?:hidden|sr-only|h-0|max-h-0)(?:\s|$)/.test(cls)) return false;
+      const cs = win?.getComputedStyle?.(el);
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0')) return false;
+      const r = el.getBoundingClientRect?.();
+      if (!r || r.width < 24 || r.height < 14) return false;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Unified roof-jump & dialog-popup monitor for BOTH Main and Side stages!
+  // Covers: Side Queue cards (re-anchoring activeSideHost!), Takeover/Permission/Question dialogs,
+  // and sudden upward composer growth (filtering out window resizes via stationary bottom invariant).
+  function createRoofJumpMonitor({ rig, hostEl, getBaseAnchor, getScopeEl, allowReanchorQueue = false, doc, win }) {
+    let disposed = false;
+    let rafId = 0;
+    let lastPuntAt = 0;
+    let lastDropAt = 0;
+    let lastWinH = Number(win?.innerHeight) || 0;
+    let lastWinW = Number(win?.innerWidth) || 0;
+    let lastTop = null;
+    let lastBottom = null;
+    let lastQueueEl = null;
+    let lastQueueH = 0;
+    let seenDialogs = new Set();
+    let seenDialogHeights = new Map();
+    let ro = null;
+    let mo = null;
+
+    const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+    const clampPx = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+
+    const firePunt = (deltaPx) => {
+      const t = now();
+      if (t - lastPuntAt < 340) return false;
+      lastPuntAt = t;
+      try { rig.notify('roof-punt', { deltaPx: clampPx(deltaPx || 52, 28, 120) }); } catch {}
+      return true;
+    };
+
+    const fireDrop = (deltaPx) => {
+      const t = now();
+      if (t - lastDropAt < 340) return false;
+      lastDropAt = t;
+      try { rig.notify('roof-drop', { deltaPx: clampPx(deltaPx || 52, 28, 120) }); } catch {}
+      return true;
+    };
+
+    const findQueueCardInScope = (scope, baseAnchor) => {
+      if (!scope || !scope.querySelectorAll) return null;
+      const cards = scope.querySelectorAll(QUEUE_ROOF_SEL);
+      for (const c of cards) {
+        if (!c || c === baseAnchor || c.contains?.(baseAnchor)) continue;
+        if (isNodeVisible(c, win)) return c;
+      }
+      return null;
+    };
+
+    const collectVisibleDialogs = (scope, baseAnchor) => {
+      const out = [];
+      if (!scope || !scope.querySelectorAll) return out;
+      const baseR = baseAnchor?.getBoundingClientRect?.() || hostEl?.getBoundingClientRect?.() || null;
+      const nodes = scope.querySelectorAll(POPUP_DIALOG_SEL);
+      for (const n of nodes) {
+        if (!n || n === baseAnchor || n === hostEl || n.contains?.(baseAnchor) || n.contains?.(hostEl)) continue;
+        if (!isNodeVisible(n, win)) continue;
+        if (baseR) {
+          const nr = n.getBoundingClientRect?.();
+          if (nr && nr.bottom > baseR.bottom + 24) continue;
+          if (nr && baseR.top - nr.bottom > 280) continue;
+        }
+        out.push(n);
+      }
+      return out;
+    };
+
+    const reanchorTo = (target) => {
+      if (!target || !hostEl || hostEl.parentElement === target) return false;
+      try {
+        const cs = win?.getComputedStyle?.(target);
+        if (cs?.position === 'static') target.style.position = 'relative';
+        if (cs?.overflow === 'hidden' || cs?.overflowY === 'hidden') target.style.overflow = 'visible';
+        target.appendChild(hostEl);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const checkNow = (initOnly = false) => {
+      if (disposed || !hostEl || hostEl.isConnected === false) return;
+      const baseAnchor = getBaseAnchor?.() || hostEl.parentElement;
+      const scope = getScopeEl?.(baseAnchor) || baseAnchor?.parentElement || null;
+      if (!baseAnchor || !scope) return;
+
+      const curWinH = Number(win?.innerHeight) || 0;
+      const curWinW = Number(win?.innerWidth) || 0;
+      const windowResized = (lastWinH > 0 && Math.abs(curWinH - lastWinH) >= 4) || (lastWinW > 0 && Math.abs(curWinW - lastWinW) >= 4);
+      lastWinH = curWinH;
+      lastWinW = curWinW;
+
+      let triggeredThisPass = false;
+
+      // 1. Dynamic Side Queue Card re-anchoring (mirrors ui-runtime.js queuedCrabAnchor for Side Conversation!)
+      if (allowReanchorQueue) {
+        const qCard = findQueueCardInScope(scope, baseAnchor);
+        if (qCard) {
+          const qh = Math.round(qCard.offsetHeight || qCard.getBoundingClientRect?.()?.height || 54);
+          if (qCard !== lastQueueEl) {
+            reanchorTo(qCard);
+            lastQueueEl = qCard;
+            lastQueueH = qh;
+            if (!initOnly) triggeredThisPass = firePunt(qh);
+          } else if (!initOnly && lastQueueH > 0 && Math.abs(qh - lastQueueH) >= 14) {
+            const dh = Math.abs(qh - lastQueueH);
+            triggeredThisPass = qh > lastQueueH ? firePunt(dh) : fireDrop(dh);
+            lastQueueH = qh;
+          }
+        } else if (lastQueueEl) {
+          const prevH = lastQueueH || 54;
+          lastQueueEl = null;
+          lastQueueH = 0;
+          reanchorTo(baseAnchor);
+          if (!initOnly) triggeredThisPass = fireDrop(prevH);
+        }
+      }
+
+      // 2. Track newly popped-up or dismissed dialog/takeover/permission/queue cards directly above composer
+      const visDialogs = collectVisibleDialogs(scope, baseAnchor);
+      const nextSet = new Set(visDialogs);
+      let newMaxH = 0;
+      let goneMaxH = 0;
+      for (const d of visDialogs) {
+        const h = Math.round(d.offsetHeight || d.getBoundingClientRect?.()?.height || 54);
+        if (!seenDialogs.has(d)) newMaxH = Math.max(newMaxH, h);
+        seenDialogHeights.set(d, h);
+      }
+      for (const prevD of seenDialogs) {
+        if (!nextSet.has(prevD)) {
+          goneMaxH = Math.max(goneMaxH, seenDialogHeights.get(prevD) || 54);
+          seenDialogHeights.delete(prevD);
+        }
+      }
+      seenDialogs = nextSet;
+
+      if (!initOnly && !triggeredThisPass && !windowResized) {
+        if (newMaxH > 0) triggeredThisPass = firePunt(newMaxH);
+        else if (goneMaxH > 0 && nextSet.size === 0) triggeredThisPass = fireDrop(goneMaxH);
+      }
+
+      // 3. Measure actual roof geometry shift (catches composer multiline growth, attachment trays, or unclassed popups)
+      const hr = hostEl.getBoundingClientRect?.();
+      const br = baseAnchor.getBoundingClientRect?.();
+      if (hr && hr.width > 0 && br && br.width > 0) {
+        const curTop = hr.top;
+        const curBottom = br.bottom;
+        if (!initOnly && !triggeredThisPass && !windowResized && lastTop !== null && lastBottom !== null) {
+          const bottomStable = Math.abs(curBottom - lastBottom) <= 18;
+          const dyUp = lastTop - curTop;
+          if (bottomStable && dyUp >= 16) {
+            firePunt(dyUp);
+          } else if (bottomStable && dyUp <= -16) {
+            fireDrop(-dyUp);
+          }
+        }
+        lastTop = curTop;
+        lastBottom = curBottom;
+      }
+    };
+
+    const scheduleCheck = () => {
+      if (disposed || rafId) return;
+      const raf = typeof win?.requestAnimationFrame === 'function' ? win.requestAnimationFrame.bind(win) : (fn) => setTimeout(fn, 16);
+      rafId = raf(() => {
+        rafId = 0;
+        checkNow(false);
+      });
+    };
+
+    checkNow(true);
+
+    try {
+      const RO = win?.ResizeObserver || (typeof ResizeObserver === 'function' ? ResizeObserver : null);
+      if (RO) {
+        ro = new RO(() => scheduleCheck());
+        const baseAnchor = getBaseAnchor?.() || hostEl.parentElement;
+        const scope = getScopeEl?.(baseAnchor) || baseAnchor?.parentElement;
+        if (baseAnchor) ro.observe(baseAnchor);
+        if (scope && scope !== baseAnchor) ro.observe(scope);
+      }
+    } catch {}
+
+    try {
+      const MO = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
+      const baseAnchor = getBaseAnchor?.() || hostEl.parentElement;
+      const scope = getScopeEl?.(baseAnchor) || baseAnchor?.parentElement;
+      if (MO && scope) {
+        mo = new MO(() => scheduleCheck());
+        mo.observe(scope, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'data-state', 'data-ag-cs-queued', 'data-ag-cs-takeover'],
+        });
+      }
+    } catch {}
+
+    return {
+      checkNow: () => checkNow(false),
+      markExternalPunt() { lastPuntAt = now(); checkNow(true); },
+      markExternalDrop() { lastDropAt = now(); checkNow(true); },
+      dispose() {
+        disposed = true;
+        if (rafId) {
+          try { (win?.cancelAnimationFrame || clearTimeout)(rafId); } catch {}
+          rafId = 0;
+        }
+        try { ro?.disconnect(); } catch {}
+        try { mo?.disconnect(); } catch {}
+        ro = null;
+        mo = null;
+      },
+    };
+  }
 
   function installHopQueueBridge(win) {
     const hop = win?.__agPrismMascotHop || root.__agPrismMascotHop;
@@ -6523,12 +6778,29 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
     hop.runVerticalRoofTransition = function patchedMygoVertRoof(opts = {}) {
       if (activeMainRig && opts && opts.stageEl) {
         const dy = Number(opts.deltaPx) || 54;
+        const samePaneAsSide = Boolean(
+          activeSideRig && activeSideAnchor && opts.toAnchor &&
+          (opts.toAnchor === activeSideAnchor ||
+            opts.toAnchor.contains?.(activeSideAnchor) ||
+            activeSideAnchor.contains?.(opts.toAnchor) ||
+            (opts.stageEl.parentElement && opts.stageEl.parentElement === activeSideHost?.parentElement))
+        );
         if (opts.direction === 'hop-up') {
+          activeMainMonitor?.markExternalPunt();
           try { activeMainRig.notify('roof-punt', { deltaPx: dy }); } catch {}
+          if (samePaneAsSide) {
+            activeSideMonitor?.markExternalPunt();
+            try { activeSideRig.notify('roof-punt', { deltaPx: dy }); } catch {}
+          }
           return { animated: false, handledByMygo: true, phase: 'roof-punt' };
         }
         if (opts.direction === 'gravity-land') {
+          activeMainMonitor?.markExternalDrop();
           try { activeMainRig.notify('roof-drop', { deltaPx: dy }); } catch {}
+          if (samePaneAsSide) {
+            activeSideMonitor?.markExternalDrop();
+            try { activeSideRig.notify('roof-drop', { deltaPx: dy }); } catch {}
+          }
           if (typeof opts.onComplete === 'function') {
             setTimeout(() => { try { opts.onComplete({ completed: true, phase: 'roof-drop' }); } catch {} }, 420);
           }
@@ -6548,6 +6820,10 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
   }
 
   function teardownSidePeer() {
+    if (activeSideMonitor) {
+      try { activeSideMonitor.dispose(); } catch {}
+      activeSideMonitor = null;
+    }
     if (activeSideRig) {
       try { activeSideRig.dispose(); } catch {}
       activeSideRig = null;
@@ -6623,6 +6899,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       syncActiveRigsFromPrefs(prefs);
     };
 
+    const mountedAt = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
     const syncSidePeer = () => {
       if (!activeMainRig || !doc?.querySelectorAll) return;
       const mainAnchor = hostEl.parentElement || hostEl;
@@ -6640,8 +6917,12 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
         if (activeSideRig) teardownSidePeer();
         return;
       }
-      if (candidate === activeSideAnchor && activeSideRig) return;
+      if (candidate === activeSideAnchor && activeSideRig) {
+        activeSideMonitor?.checkNow();
+        return;
+      }
 
+      const isFreshDialogPop = ((typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - mountedAt) > 450;
       teardownSidePeer();
       try {
         if (win.getComputedStyle?.(candidate)?.position === 'static') candidate.style.position = 'relative';
@@ -6678,6 +6959,24 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
             prefs = savePrefs(win, { ...prefs, preset: 'custom', side: ids.slice() });
           },
         });
+        activeSideMonitor = createRoofJumpMonitor({
+          rig: activeSideRig,
+          hostEl: sh,
+          getBaseAnchor: () => activeSideAnchor,
+          getScopeEl: (base) =>
+            base?.closest?.('[data-testid="side-question-panel"], [data-testid="agent-side-panel"], [data-side-panel-focus-scope="true"], [data-side-panel-body], .agent-side-panel, .aux-drawer') ||
+            base?.closest?.('[data-testid="agent-input-box"]') ||
+            base?.parentElement || null,
+          allowReanchorQueue: true,
+          doc,
+          win,
+        });
+        // If a Side Conversation dialog just popped open dynamically, punt Sakiko & Mutsumi joyfully into the air!
+        if (isFreshDialogPop && sideInit.length && !prefs.hidden) {
+          setTimeout(() => {
+            try { activeSideRig?.notify?.('roof-punt', { deltaPx: 48 }); } catch {}
+          }, 36);
+        }
       } catch {
         teardownSidePeer();
       }
@@ -6710,6 +7009,20 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       },
     });
     activeMainRig = rig;
+    activeMainHost = hostEl;
+    if (activeMainMonitor) { try { activeMainMonitor.dispose(); } catch {} }
+    activeMainMonitor = createRoofJumpMonitor({
+      rig,
+      hostEl,
+      getBaseAnchor: () => hostEl.parentElement,
+      getScopeEl: (base) =>
+        base?.closest?.('[data-testid="conversation-view"], [data-tiling-pane]') ||
+        base?.closest?.('[data-testid="agent-input-box"]') ||
+        base?.parentElement || null,
+      allowReanchorQueue: false,
+      doc,
+      win,
+    });
     installHopQueueBridge(win);
 
     // Live sync whenever Prism Dock tab or Livehouse Stage modal updates MyGO prefs!
@@ -6746,6 +7059,19 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
     syncSidePeer();
     clearInterval(sideScanTimer);
     sideScanTimer = setInterval(syncSidePeer, 2000);
+    if (sideDomObserver) { try { sideDomObserver.disconnect(); } catch {} sideDomObserver = null; }
+    try {
+      const MO = win?.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
+      if (MO && doc?.body) {
+        let sideRaf = 0;
+        sideDomObserver = new MO(() => {
+          if (sideRaf) return;
+          const raf = typeof win?.requestAnimationFrame === 'function' ? win.requestAnimationFrame.bind(win) : (fn) => setTimeout(fn, 24);
+          sideRaf = raf(() => { sideRaf = 0; syncSidePeer(); });
+        });
+        sideDomObserver.observe(doc.body, { childList: true, subtree: true });
+      }
+    } catch {}
 
     const origSetState = rig.setState.bind(rig);
     const origDispose = rig.dispose.bind(rig);
@@ -6792,11 +7118,14 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       dispose() {
         clearInterval(sideScanTimer);
         sideScanTimer = 0;
+        if (sideDomObserver) { try { sideDomObserver.disconnect(); } catch {} sideDomObserver = null; }
         win?.removeEventListener?.(PREFS_EVENT, onPrefsEvent);
         win?.removeEventListener?.('keydown', onHotkey, true);
         doc?.removeEventListener?.('input', onInput, true);
         if (activeMainRig === rig) {
           activeMainRig = null;
+          activeMainHost = null;
+          if (activeMainMonitor) { try { activeMainMonitor.dispose(); } catch {} activeMainMonitor = null; }
           uninstallHopQueueBridge();
           teardownSidePeer();
         }
@@ -6875,9 +7204,12 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
     mygoBridge,
     dispose: () => {
       clearInterval(sideScanTimer);
+      sideScanTimer = 0;
+      if (sideDomObserver) { try { sideDomObserver.disconnect(); } catch {} sideDomObserver = null; }
+      if (activeMainMonitor) { try { activeMainMonitor.dispose(); } catch {} activeMainMonitor = null; }
       uninstallHopQueueBridge();
       teardownSidePeer();
-      if (activeMainRig) { try { activeMainRig.dispose(); } catch {} activeMainRig = null; }
+      if (activeMainRig) { try { activeMainRig.dispose(); } catch {} activeMainRig = null; activeMainHost = null; }
     },
   };
 

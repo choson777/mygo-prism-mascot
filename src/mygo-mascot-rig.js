@@ -3297,6 +3297,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       const hitH = max(32, round(58 * kCol));
       for (const b of list) {
         if (b === a || b.dragging || aTower.has(b.id)) continue;
+        if (now < (a._roofPuntUntil || 0) && now < (b._roofPuntUntil || 0)) continue;
         const bx = entCx(b);
         const by = b.stackedOn ? footYOf(b) : (b.y || 0);
         if (abs(ax - bx) >= hitW || abs(ay - by) >= hitH) continue;
@@ -3318,6 +3319,10 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
           const knockVx = dir * clamp(imp * 0.72, 4.4, 15.5);
           const knockVy = -clamp(imp * 0.34, 2.8, 6.8);
           launchBallistic(b, knockVx, knockVy, { hardSlam: imp >= 10.0, flingTier: imp >= 10.0 ? 2 : 1 });
+        } else if (b.ballistic || (b.y || 0) < -4) {
+          // Never snap an already airborne actor back down to y=0!
+          b.vx = clamp((b.vx || 0) + dir * clamp(imp * 0.42, 1.4, 3.6), -14, 14);
+          b.vy = min(b.vy || 0, -2.2);
         } else {
           b.y = 0;
           b.ballistic = false;
@@ -4344,10 +4349,11 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       // Queue popup suddenly rises under feet -> PUNT everyone skyward with panicked expressions & crash-landing!!
       'roof-punt'(p) {
         const dPx = clamp(Number(p?.deltaPx) || 54, 24, 120);
+        const now = nowMs();
         const ents = allEnts();
         const depths = new Map(ents.map((e) => [e.id, stackDepth(e)]));
         const actorsList = activeActors();
-        let spoken = 0;
+        const speakerId = actorsList.length ? actorsList[floor(random() * actorsList.length)].id : null;
         pulseStageRecoil();
         for (const e of ents) {
           if (e.dragging) continue;
@@ -4356,6 +4362,7 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
           e.hangUntil = 0;
           e.skidding = false;
           e.y = 0;
+          e._roofPuntUntil = now + 520;
           const launchVy = -(7.6 + dPx * 0.055 + depth * 1.8 + random() * 1.4);
           const launchVx = (random() - 0.5) * 3.6;
           launchBallistic(e, launchVx, launchVy, { hardSlam: true });
@@ -4363,10 +4370,9 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
           spawnParticles('blastUp', cx, 0, e.isMini ? 3 : 6);
           spawnParticles('dust', cx, 0, e.isMini ? 4 : 8, { spread: 1.25 });
           if (!e.isMini) {
-            spawnParticles('bang', cx, -54, 2, { color: e.profile.color });
-            e.shiverUntil = nowMs() + 360;
-            if (spoken < 1) {
-              spoken += 1;
+            spawnParticles('bang', cx, -round(54 * sc()), 2, { color: e.profile.color });
+            e.shiverUntil = now + 360;
+            if (e.id === speakerId) {
               showBubble(e, pick(e.profile.quotes.queuePunt), 2000);
             } else {
               hideBubble(e);
@@ -4379,7 +4385,8 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
       'roof-drop'(p) {
         const dPx = clamp(Number(p?.deltaPx) || 54, 24, 120);
         const now = nowMs();
-        let spoken = false;
+        const actorsList = activeActors();
+        const speakerId = actorsList.length ? actorsList[floor(random() * actorsList.length)].id : null;
         for (const e of allEnts()) {
           if (e.dragging) continue;
           e.stackedOn = null;
@@ -4392,9 +4399,8 @@ html[data-ag-cs-theme="light"] .mygo-feed-btn{color:#1e293b}
             e.overridePose = 'dangle';
             e.overrideUntil = now + 1800;
             e.shiverUntil = now + 260;
-            spawnParticles('sweat', entCx(e), -dPx - 46, 2);
-            if (!spoken) {
-              spoken = true;
+            spawnParticles('sweat', entCx(e), -dPx - round(46 * sc()), 2);
+            if (e.id === speakerId) {
               showBubble(e, pick(e.profile.quotes.roofDrop), 1600);
             }
           }
